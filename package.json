@@ -1,0 +1,11 @@
+{
+  "name": "chemistry-tutor",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Chemistry (CHEM 1030) tutor PWA with five depth levels, audio, flashcards and quizzes. No build step.",
+  "scripts": {
+    "test": "node test/validate.js && node test/store.test.js",
+    "start": "python3 -m http.server 8080"
+  }
+}
