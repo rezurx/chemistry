@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Chem Tutor</title>
+  <meta name="description" content="A chemistry tutor for nursing students that explains every topic at the depth you need, from 'like I'm 5' to expert.">
+  <meta name="theme-color" content="#6d28d9">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Chem Tutor">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="topbar">
+    <a class="brand" href="#/" aria-label="Chem Tutor home">
+      <img src="icons/icon.svg" alt="" width="28" height="28">
+      <span>Chem Tutor</span>
+    </a>
+    <div class="depth" role="group" aria-label="Explanation depth">
+      <label for="depth-range" class="depth-label">Depth</label>
+      <input id="depth-range" type="range" min="1" max="5" step="1" value="3" aria-describedby="depth-name">
+      <span id="depth-name" class="depth-name">College</span>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1"></main>
+
+  <div id="player" class="player" hidden>
+    <button id="player-toggle" class="btn icon" aria-label="Pause">⏸</button>
+    <div class="player-text"><span id="player-label">Reading…</span></div>
+    <button id="player-stop" class="btn icon" aria-label="Stop reading">⏹</button>
+  </div>
+
+  <nav class="tabbar" aria-label="Main">
+    <a href="#/" data-tab="home"><span aria-hidden="true">🏠</span>Learn</a>
+    <a href="#/review" data-tab="review"><span aria-hidden="true">🔁</span>Review<b id="due-badge" class="badge" hidden></b></a>
+    <a href="#/quiz" data-tab="quiz"><span aria-hidden="true">✅</span>Quiz</a>
+    <a href="#/search" data-tab="search"><span aria-hidden="true">🔎</span>Search</a>
+    <a href="#/settings" data-tab="settings"><span aria-hidden="true">⚙️</span>Me</a>
+  </nav>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

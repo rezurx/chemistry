@@ -1,0 +1,288 @@
+// Clinical chemistry cases. Each case follows one patient through several steps; each step
+// adds new information and asks one question that uses the chemistry from more than one unit.
+// answer: index of the correct choice, counted from 0. units: unit ids the case draws on.
+// These are teaching cases written for this app. They simplify real care; always follow
+// instructors, current guidelines and facility policy.
+
+export const CASES = [
+  {
+    id: 'dka',
+    title: 'The fruity breath',
+    units: ['acids', 'carbs', 'organic', 'metabolism', 'solutions'],
+    intro: 'Jordan, 19, has type 1 diabetes and skipped insulin during two days of flu. Jordan arrives drowsy, breathing deep and fast, with fruity-smelling breath. Glucose is 520 mg/dL.',
+    steps: [
+      {
+        info: 'Without insulin, cells cannot take in glucose, so the liver breaks down fat for fuel.',
+        stem: 'Fat breakdown makes excess acetyl-CoA. What does the liver turn it into?',
+        choices: ['Glycogen', 'Ketone bodies such as acetoacetate, β-hydroxybutyrate and acetone', 'Cholesterol only', 'Lactose'],
+        answer: 1,
+        explain: 'With little insulin and little oxaloacetate available, acetyl-CoA from β-oxidation is diverted to ketogenesis. Acetone is a ketone (C=O between two carbons) and is volatile, so it is exhaled: the fruity breath.',
+      },
+      {
+        info: 'ABG: pH 7.12, PaCO2 22 mmHg, HCO3- 9 mEq/L.',
+        stem: 'How should this blood gas be interpreted?',
+        choices: ['Respiratory acidosis, uncompensated', 'Metabolic acidosis with partial respiratory compensation', 'Metabolic alkalosis', 'Respiratory alkalosis, fully compensated'],
+        answer: 1,
+        explain: 'pH is low (acidosis) and HCO3- is low in the same direction (ROME: metabolic equal). PaCO2 is low because Kussmaul breathing blows off CO2, shifting CO2 + H2O ⇌ H+ + HCO3- to the left. pH is still abnormal, so compensation is partial.',
+      },
+      {
+        info: 'The ketoacids are weak acids, but there are a lot of them.',
+        stem: 'What happened to the bicarbonate?',
+        choices: ['The kidneys made extra bicarbonate', 'It acted as a buffer base, reacting with H+ to form H2CO3, which became CO2 and water', 'It was oxidized by NAD+', 'Insulin destroyed it'],
+        answer: 1,
+        explain: 'HCO3- + H+ → H2CO3 → CO2 + H2O. The buffer soaked up acid until it was used up, and the CO2 was exhaled.',
+      },
+      {
+        info: 'Insulin infusion is started. Potassium is 5.1 mEq/L now.',
+        stem: 'Why must the nurse watch potassium closely once insulin starts?',
+        choices: ['Insulin contains potassium', 'Insulin stimulates the Na+/K+ pump, moving K+ into cells, so serum K+ can fall dangerously', 'Insulin makes the kidneys keep K+', 'Potassium is not affected by insulin'],
+        answer: 1,
+        explain: 'Insulin activates the Na+/K+-ATPase (active transport: 3 Na+ out, 2 K+ in). Total body potassium is usually low in DKA from urine losses, so potassium is added to the IV fluids once it is in range.',
+      },
+    ],
+    takeaways: [
+      'Acetone is a ketone; ketone bodies are weak acids that use up the bicarbonate buffer.',
+      'Metabolic acidosis: low pH and low HCO3-; the lungs compensate by blowing off CO2.',
+      'Insulin moves K+ into cells through the Na+/K+ pump, so monitor potassium.',
+    ],
+  },
+  {
+    id: 'iv-fluids',
+    title: 'Which bag to hang?',
+    units: ['solutions', 'measurement', 'carbs', 'compounds'],
+    intro: 'Mr. Alvarez, 72, has had vomiting and diarrhea for 3 days. He is dizzy when standing, his mouth is dry, and his blood pressure is 88/50. He weighs 70 kg.',
+    steps: [
+      {
+        info: 'The provider orders a fluid bolus to restore blood volume.',
+        stem: 'Which fluid best expands blood volume?',
+        choices: ['D5W', '0.45% NaCl', '0.9% NaCl', 'Sterile water'],
+        answer: 2,
+        explain: '0.9% NaCl is isotonic (about 308 mOsm/L): it stays in the extracellular space and expands volume. D5W becomes hypotonic once glucose is used, and water or 0.45% NaCl move into cells.',
+      },
+      {
+        info: 'The order is 1,000 mL of 0.9% NaCl over 2 hours.',
+        stem: 'How many grams of NaCl will he receive?',
+        choices: ['0.9 g', '9 g', '90 g', '0.09 g'],
+        answer: 1,
+        explain: '0.9% m/v = 0.9 g per 100 mL. 1,000 mL × 0.9 g/100 mL = 9 g.',
+      },
+      {
+        info: 'Next, maintenance fluid is D5 0.45% NaCl at 100 mL/h.',
+        stem: 'About how many grams of dextrose does he get in 24 hours?',
+        choices: ['5 g', '50 g', '120 g', '2,400 g'],
+        answer: 2,
+        explain: '100 mL/h × 24 h = 2,400 mL. 5 g/100 mL × 2,400 mL = 120 g dextrose (about 408 kcal at 3.4 kcal/g for hydrated dextrose).',
+      },
+      {
+        info: 'Two days later his sodium is 128 mEq/L and he is a little confused.',
+        stem: 'Why might low sodium cause confusion?',
+        choices: ['Low sodium makes plasma hypertonic, shrinking brain cells', 'Low sodium makes plasma hypotonic, so water moves into brain cells and they swell', 'Sodium is needed to make glucose', 'Low sodium raises blood pressure'],
+        answer: 1,
+        explain: 'Water moves toward higher osmolarity. With dilute plasma, water enters brain cells (osmosis), causing swelling, headache and confusion. Correction must be slow to avoid osmotic demyelination.',
+      },
+    ],
+    takeaways: [
+      'Isotonic 0.9% NaCl expands volume; D5W acts hypotonic once its glucose is used.',
+      '% m/v means grams per 100 mL: 0.9% NaCl has 9 g/L; D5W has 50 g/L.',
+      'Hyponatremia makes plasma hypotonic, and water swells brain cells.',
+    ],
+  },
+  {
+    id: 'house-fire',
+    title: 'Pulled from a house fire',
+    units: ['attraction', 'metabolism', 'reactions', 'acids'],
+    intro: 'Dana, 45, was rescued from a burning house with a smoldering couch. Dana has a headache and confusion. SpO2 reads 99% on room air.',
+    steps: [
+      {
+        info: 'The couch foam and fabric burned with limited oxygen.',
+        stem: 'Incomplete combustion of carbon-based materials produces which dangerous gas?',
+        choices: ['CO2 only', 'Carbon monoxide (CO)', 'Oxygen', 'Nitrogen'],
+        answer: 1,
+        explain: 'Complete combustion gives CO2 and H2O. With too little O2, carbon is only partly oxidized, forming CO.',
+      },
+      {
+        info: 'Carboxyhemoglobin is 28%.',
+        stem: 'Why is the 99% pulse oximetry reading misleading?',
+        choices: ['The oximeter is broken', 'Standard pulse oximeters read carboxyhemoglobin as oxyhemoglobin', 'CO increases oxygen delivery', 'CO is exhaled instantly'],
+        answer: 1,
+        explain: 'Two-wavelength pulse oximetry cannot tell COHb from O2Hb. Co-oximetry on a blood sample is needed.',
+      },
+      {
+        info: '100% oxygen by non-rebreather mask is started, and hyperbaric oxygen is considered.',
+        stem: 'Which gas law explains why hyperbaric oxygen raises the oxygen dissolved in plasma?',
+        choices: ['Charles\'s law', 'Henry\'s law', 'Boyle\'s law', 'Avogadro\'s law'],
+        answer: 1,
+        explain: 'Henry\'s law: dissolved gas is proportional to its partial pressure. At 2 to 3 atm of pure O2, plasma carries enough dissolved O2 to supply tissues even with little working hemoglobin, and CO is displaced faster.',
+      },
+      {
+        info: 'Lactate is 9 mmol/L, and Dana remains confused despite oxygen. Burning plastics can release hydrogen cyanide.',
+        stem: 'How does cyanide cause lactic acidosis?',
+        choices: ['It blocks complex IV of the electron transport chain, so cells cannot use O2 and switch to anaerobic glycolysis', 'It neutralizes bicarbonate', 'It is a strong acid', 'It stops glycolysis'],
+        answer: 0,
+        explain: 'Without O2 as the final electron acceptor in use, NADH is not reoxidized, the citric acid cycle stalls, and pyruvate is reduced to lactate. Hydroxocobalamin binds cyanide to form cyanocobalamin (vitamin B12), which is excreted.',
+      },
+    ],
+    takeaways: [
+      'Incomplete combustion makes CO; standard pulse oximetry misses it.',
+      'Henry\'s law explains hyperbaric oxygen.',
+      'Cyanide blocks the electron transport chain; lactate rises despite normal oxygenation.',
+    ],
+  },
+  {
+    id: 'peds-dose',
+    title: 'A fever and a syringe',
+    units: ['measurement', 'organic', 'stoich'],
+    intro: 'Ava is 3 years old and weighs 33 lb. She has a fever of 102.4 °F. The provider orders acetaminophen 15 mg/kg orally. The bottle reads 160 mg/5 mL.',
+    steps: [
+      {
+        info: 'Her weight must be converted first (1 kg = 2.2 lb).',
+        stem: 'What is Ava\'s weight in kilograms?',
+        choices: ['7.5 kg', '15 kg', '33 kg', '72.6 kg'],
+        answer: 1,
+        explain: '33 lb ÷ 2.2 lb/kg = 15 kg. (Your course uses 1 kg = 2.21 lb, which also gives 15 kg to 2 sig figs.)',
+      },
+      {
+        info: 'Dose = 15 mg/kg.',
+        stem: 'How many mL should the nurse draw up?',
+        choices: ['1.4 mL', '7.0 mL', '14 mL', '225 mL'],
+        answer: 1,
+        explain: '15 mg/kg × 15 kg = 225 mg. 225 mg × (5 mL / 160 mg) = 7.03 ≈ 7.0 mL. Use an oral syringe, not a kitchen spoon.',
+      },
+      {
+        info: 'Her temperature in Celsius is needed for the chart.',
+        stem: 'What is 102.4 °F in °C?',
+        choices: ['37.0 °C', '39.1 °C', '56.9 °C', '42.4 °C'],
+        answer: 1,
+        explain: '°C = (°F − 32) ÷ 1.8 = 70.4 ÷ 1.8 = 39.1 °C.',
+      },
+      {
+        info: 'Acetaminophen has an -OH on an aromatic ring and an amide group.',
+        stem: 'In overdose, a toxic metabolite (NAPQI) builds up when glutathione runs out. Acetylcysteine is given in large amounts so that:',
+        choices: ['It becomes the limiting reactant', 'The toxic metabolite, not the protective thiol, is the limiting reactant', 'It turns acetaminophen into an ester', 'It raises the pH of the stomach'],
+        answer: 1,
+        explain: 'Acetylcysteine (a thiol, -SH) replenishes glutathione. Supplying it in excess ensures the toxin is used up first, the same idea as the limiting reactant.',
+      },
+    ],
+    takeaways: [
+      'Convert lb to kg before weight-based doses; check units cancel.',
+      'Dose volume = (ordered mg ÷ mg) × mL on the label.',
+      'Antidotes are dosed in excess so the toxin is the limiting reactant.',
+    ],
+  },
+  {
+    id: 'sickle-cell',
+    title: 'One letter changed',
+    units: ['nucleic', 'proteins', 'acids', 'solutions'],
+    intro: 'Marcus, 16, has sickle cell disease and comes in with severe leg and back pain after a long hike on a hot day without much water.',
+    steps: [
+      {
+        info: 'In the β-globin gene, the normal codon GAG has become GUG in the mRNA.',
+        stem: 'What kind of mutation is this, and what does it change?',
+        choices: ['Frameshift; every amino acid after it changes', 'Missense substitution; glutamate becomes valine', 'Nonsense; the protein stops early', 'Silent; no change'],
+        answer: 1,
+        explain: 'One base is substituted (A → U at the codon level), changing glutamate (GAG) to valine (GUG): a missense mutation.',
+      },
+      {
+        info: 'Glutamate has a charged carboxylate side chain; valine has a nonpolar hydrocarbon side chain.',
+        stem: 'Why does this one change make hemoglobin molecules stick together when deoxygenated?',
+        choices: ['Valine forms disulfide bonds', 'A nonpolar patch on the surface makes hydrophobic contacts with neighboring hemoglobin molecules', 'Valine is acidic', 'The primary structure is destroyed'],
+        answer: 1,
+        explain: 'Replacing a charged, water-loving side chain with a nonpolar one creates a sticky hydrophobic spot. In the deoxy form it fits a pocket on another hemoglobin, forming long fibers that deform red cells.',
+      },
+      {
+        info: 'He is dehydrated, and his urine is very concentrated.',
+        stem: 'Why is IV hydration a priority?',
+        choices: ['Dehydration makes red cells less concentrated', 'Dehydration concentrates hemoglobin inside red cells and increases blood viscosity, promoting sickling and vessel blockage', 'Water destroys sickle hemoglobin', 'Fluids raise the pH to 9'],
+        answer: 1,
+        explain: 'Polymerization depends strongly on hemoglobin concentration. Hydration dilutes it and improves flow; oxygen and pain control are the other priorities.',
+      },
+    ],
+    takeaways: [
+      'A single missense mutation (Glu → Val) changes primary structure and protein behavior.',
+      'Nonpolar side chains on a protein surface create hydrophobic interactions.',
+      'Hydration, oxygen and warmth reduce sickling.',
+    ],
+  },
+  {
+    id: 'copd',
+    title: 'Too much oxygen?',
+    units: ['acids', 'attraction', 'reactions'],
+    intro: 'Mrs. Chen, 68, has severe COPD. She is drowsy. ABG: pH 7.30, PaCO2 62 mmHg, HCO3- 30 mEq/L, PaO2 55 mmHg.',
+    steps: [
+      {
+        info: 'Her lungs cannot move enough air in and out.',
+        stem: 'Interpret the ABG.',
+        choices: ['Metabolic acidosis', 'Respiratory acidosis, partially compensated', 'Respiratory alkalosis', 'Normal'],
+        answer: 1,
+        explain: 'Low pH with high PaCO2 (opposite directions: respiratory). HCO3- is elevated because the kidneys have retained bicarbonate over time (partial compensation).',
+      },
+      {
+        info: 'CO2 + H2O ⇌ H2CO3 ⇌ H+ + HCO3-',
+        stem: 'Using Le Chatelier\'s principle, why does retained CO2 lower pH?',
+        choices: ['Extra CO2 shifts the equilibrium right, producing more H+', 'Extra CO2 shifts left, removing H+', 'CO2 is a base', 'CO2 has no effect on pH'],
+        answer: 0,
+        explain: 'Adding a reactant (CO2) pushes the reaction toward products, increasing H+.',
+      },
+      {
+        info: 'She is on 2 L/min oxygen by nasal cannula; the target SpO2 is 88 to 92%.',
+        stem: 'About what FiO2 does 2 L/min by nasal cannula deliver?',
+        choices: ['21%', 'About 28%', 'About 60%', '100%'],
+        answer: 1,
+        explain: 'Room air is 21%; each L/min adds about 4%: 21 + 8 ≈ 28%. Higher-than-needed oxygen in some COPD clients can worsen CO2 retention, so titrate to the ordered target.',
+      },
+      {
+        info: 'Her meal tray is very high in carbohydrate.',
+        stem: 'Why might a very high-carbohydrate diet be a concern for her?',
+        choices: ['Carbohydrate oxidation has a respiratory quotient near 1.0, producing more CO2 per O2 used than fat', 'Carbohydrates contain no carbon', 'Carbohydrates block oxygen binding', 'Carbohydrates are acids'],
+        answer: 0,
+        explain: 'C6H12O6 + 6O2 → 6CO2 + 6H2O: 6 CO2 per 6 O2 (RQ 1.0). Fat is about 0.7, so it produces less CO2 for the same oxygen.',
+      },
+    ],
+    takeaways: [
+      'Respiratory acidosis: high CO2 shifts the bicarbonate equilibrium toward H+.',
+      'Nasal cannula adds about 4% FiO2 per L/min above 21%.',
+      'Balanced equations explain the respiratory quotient.',
+    ],
+  },
+  {
+    id: 'thyroid',
+    title: 'The radioactive pill',
+    units: ['atoms', 'measurement'],
+    intro: 'Ms. Okafor, 40, has Graves disease (an overactive thyroid). She is scheduled for radioactive iodine-131 treatment.',
+    steps: [
+      {
+        info: 'I-131 decays by beta emission to xenon.',
+        stem: 'Which nuclear equation is correct?',
+        choices: ['I-131 → Xe-131 + β (0, -1)', 'I-131 → Xe-127 + α', 'I-131 → Te-131 + β (0, -1)', 'I-131 → I-130 + neutron'],
+        answer: 0,
+        explain: 'In beta decay a neutron becomes a proton and an electron is emitted. Mass number stays 131; atomic number rises from 53 (I) to 54 (Xe).',
+      },
+      {
+        info: 'The thyroid concentrates iodine because it uses iodine to make thyroid hormone.',
+        stem: 'Why is a beta emitter useful here?',
+        choices: ['Beta particles travel only a few millimeters in tissue, so they destroy thyroid cells while sparing most other tissue', 'Beta particles cannot cause any damage', 'Beta particles make the thyroid grow', 'Beta particles are stopped by air'],
+        answer: 0,
+        explain: 'Beta particles are more penetrating than alpha but stopped by a few millimeters of tissue, so the dose stays mostly in the thyroid.',
+      },
+      {
+        info: 'I-131 has a half-life of about 8 days.',
+        stem: 'About what fraction remains after 24 days?',
+        choices: ['1/2', '1/3', '1/8', '1/24'],
+        answer: 2,
+        explain: '24 days ÷ 8 days = 3 half-lives. (1/2)^3 = 1/8 (12.5%).',
+      },
+      {
+        info: 'She goes home the same day.',
+        stem: 'Which teaching follows time, distance and shielding?',
+        choices: ['Hold small children on her lap often for comfort', 'Sleep alone and keep distance from children and pregnant people for the period her provider specifies', 'No precautions are needed', 'Share utensils normally'],
+        answer: 1,
+        explain: 'Distance greatly reduces exposure (intensity falls with distance squared). She also flushes twice, uses separate utensils and towels, and drinks fluids, following the specific instructions she is given.',
+      },
+    ],
+    takeaways: [
+      'Beta decay: mass number stays the same; atomic number rises by 1.',
+      'Number of half-lives = time ÷ half-life; amount left = (1/2)^n.',
+      'Radiation safety: time, distance, shielding.',
+    ],
+  },
+];
