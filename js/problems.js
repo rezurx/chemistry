@@ -37,6 +37,11 @@ const COMPOUNDS = [
   ['C9H8O4', 'aspirin'], ['C8H9NO2', 'acetaminophen'], ['NH3', 'ammonia'], ['CH4N2O', 'urea'], ['C12H22O11', 'sucrose'],
   ['Ca(OH)2', 'calcium hydroxide'], ['Fe2O3', 'iron(III) oxide'], ['C3H8', 'propane'], ['H2SO4', 'sulfuric acid'], ['Mg(OH)2', 'magnesium hydroxide'],
   ['C3H6O3', 'lactic acid'], ['NaOH', 'sodium hydroxide'], ['CaCl2', 'calcium chloride'], ['Li2CO3', 'lithium carbonate'],
+  ['Al(OH)3', 'aluminum hydroxide'], ['MgO', 'magnesium oxide'], ['KI', 'potassium iodide'], ['Na2CO3', 'sodium carbonate'],
+  ['CaSO4', 'calcium sulfate'], ['NaF', 'sodium fluoride'], ['NH4Cl', 'ammonium chloride'], ['C3H8O3', 'glycerol'],
+  ['C6H8O6', 'ascorbic acid (vitamin C)'], ['C8H10N4O2', 'caffeine'], ['C13H18O2', 'ibuprofen'], ['N2O', 'nitrous oxide'],
+  ['H2O2', 'hydrogen peroxide'], ['Na3PO4', 'sodium phosphate'], ['FeSO4', 'iron(II) sulfate'], ['ZnO', 'zinc oxide'],
+  ['KMnO4', 'potassium permanganate'],
 ];
 const mm = (formula) => molarMass(formula).total;
 function mmSteps(formula) {
@@ -56,6 +61,20 @@ const REACTIONS = [
   { eq: 'CaCO<sub>3</sub> + 2 HCl → CaCl<sub>2</sub> + H<sub>2</sub>O + CO<sub>2</sub>', sp: [[1, 'CaCO3', 'calcium carbonate (antacid)'], [2, 'HCl', 'hydrochloric acid (stomach acid)'], [1, 'CaCl2', 'calcium chloride'], [1, 'H2O', 'water'], [1, 'CO2', 'carbon dioxide']], r: [0, 1], p: [2, 3, 4] },
   { eq: '2 H<sub>2</sub>O<sub>2</sub> → 2 H<sub>2</sub>O + O<sub>2</sub>', sp: [[2, 'H2O2', 'hydrogen peroxide'], [2, 'H2O', 'water'], [1, 'O2', 'oxygen']], r: [0], p: [1, 2] },
 ];
+
+// A fresh number for the sig-fig counter, with the rule that decides it.
+const digits = (k) => Array.from({ length: k }, (_, i) => (i === 0 || i === k - 1 ? randInt(1, 9) : randInt(0, 9))).join('');
+function sigFigCase() {
+  const kind = pick(['lead', 'captive', 'trailDec', 'wholeTrail', 'wholePoint', 'sci', 'plain']);
+  if (kind === 'lead') { const d = digits(randInt(1, 3)), z = randInt(1, 3), t = Math.random() < 0.5 ? '0' : ''; return [`0.${'0'.repeat(z)}${d}${t}`, d.length + t.length, `Leading zeros never count. Count ${d}${t ? ' and the trailing zero after the decimal point' : ''}: ${d.length + t.length}.`]; }
+  if (kind === 'captive') { const a = randInt(1, 9), z = randInt(1, 3), b = digits(randInt(1, 2)); const num = `${a}${'0'.repeat(z)}${b}`; return [num, num.length, 'Zeros between nonzero digits (captive zeros) always count.']; }
+  if (kind === 'trailDec') { const d = digits(randInt(1, 3)), z = randInt(1, 3); const num = d.length > 1 ? `${d[0]}.${d.slice(1)}${'0'.repeat(z)}` : `${d}.${'0'.repeat(z)}`; return [num, d.length + z, 'Trailing zeros after a decimal point count: they show how precise the measurement was.']; }
+  if (kind === 'wholeTrail') { const d = digits(randInt(1, 3)), z = randInt(1, 3); return [`${d}${'0'.repeat(z)}`, d.length, 'Trailing zeros in a whole number with no decimal point are ambiguous and are usually NOT counted.']; }
+  if (kind === 'wholePoint') { const d = digits(randInt(1, 2)), z = randInt(1, 3); return [`${d}${'0'.repeat(z)}.`, d.length + z, 'The decimal point at the end makes the trailing zeros count.']; }
+  if (kind === 'sci') { const d = digits(randInt(1, 4)), e = randInt(-9, 23) || 4; const m = d.length > 1 ? `${d[0]}.${d.slice(1)}` : d; return [`${m} × 10<sup>${e}</sup>`, d.length, `In scientific notation, count only the digits in the first number: ${m} has ${d.length}.`]; }
+  const d = digits(randInt(2, 5)), cut = randInt(1, d.length - 1); const num = `${d.slice(0, cut)}.${d.slice(cut)}`;
+  return [num, d.length, `Every digit here is nonzero or captive, so all ${d.length} count.`];
+}
 
 // ---------------- Generators ----------------
 export const GENERATORS = {
@@ -85,21 +104,7 @@ export const GENERATORS = {
   'sig-figs': {
     title: 'Counting significant figures', unit: 'measurement', lesson: 'units', tol: 0,
     make() {
-      const cases = [
-        ['0.00450', 3, 'Leading zeros never count. 4 and 5 count, and the trailing zero after the decimal point counts.'],
-        ['1205', 4, 'Zeros between nonzero digits (captive zeros) always count.'],
-        ['3.0', 2, 'A trailing zero after a decimal point counts: it shows the measurement was precise to the tenths place.'],
-        ['2500', 2, 'Trailing zeros in a whole number with no decimal point are ambiguous and are usually NOT counted.'],
-        ['2500.', 4, 'The decimal point at the end makes the trailing zeros count.'],
-        ['0.0802', 3, 'Leading zeros do not count; the captive zero between 8 and 2 does.'],
-        ['6.020 × 10<sup>23</sup>', 4, 'In scientific notation, count only the digits in the first number: 6.020 has 4.'],
-        ['100.0', 4, 'All of these count: the captive zeros sit between 1 and the trailing zero after the decimal point.'],
-        ['0.5', 1, 'Only the 5 counts.'],
-        ['45.600', 5, 'Trailing zeros after a decimal point count.'],
-        ['7 × 10<sup>-3</sup>', 1, 'Only the digit 7 counts.'],
-        ['12 eggs (counted)', Infinity, 'Counted numbers and defined quantities are exact and have unlimited significant figures.'],
-      ];
-      const [num, n, why] = pick(cases.filter((c) => c[1] !== Infinity));
+      const [num, n, why] = sigFigCase();
       return { q: `How many significant figures are in <b>${num}</b>?`, answer: n, unit: 'sig figs', steps: [why, `Answer: <b>${n}</b>.`, 'Rules: nonzero digits count; captive zeros count; leading zeros never count; trailing zeros count only with a decimal point.'] };
     },
   },
@@ -160,9 +165,11 @@ export const GENERATORS = {
   'dose-volume': {
     title: 'Dose to give (desired over have)', unit: 'measurement', lesson: 'health',
     make() {
-      const meds = [['morphine', 'mg', 4, 10, 1], ['heparin', 'units', 5000, 10000, 1], ['furosemide', 'mg', 20, 40, 4], ['amoxicillin suspension', 'mg', 250, 125, 5], ['ondansetron', 'mg', 4, 2, 1], ['enoxaparin', 'mg', 40, 100, 1], ['acetaminophen liquid', 'mg', 480, 160, 5], ['digoxin', 'mcg', 125, 250, 1]];
+      const meds = [['morphine', 'mg', 4, 10, 1], ['heparin', 'units', 5000, 10000, 1], ['furosemide', 'mg', 20, 40, 4], ['amoxicillin suspension', 'mg', 250, 125, 5], ['ondansetron', 'mg', 4, 2, 1], ['enoxaparin', 'mg', 40, 100, 1], ['acetaminophen liquid', 'mg', 480, 160, 5], ['digoxin', 'mcg', 125, 250, 1],
+        ['promethazine', 'mg', 25, 25, 1], ['metoclopramide', 'mg', 10, 5, 1], ['diphenhydramine', 'mg', 25, 50, 1], ['cephalexin suspension', 'mg', 250, 250, 5],
+        ['phenytoin suspension', 'mg', 100, 125, 5], ['hydromorphone', 'mg', 1, 2, 1], ['lorazepam', 'mg', 1, 2, 1], ['famotidine', 'mg', 20, 10, 1], ['ibuprofen suspension', 'mg', 200, 100, 5]];
       const [drug, u, base, have, per] = pick(meds);
-      const want = base * pick([0.5, 1, 1, 1.5, 2]);
+      const want = base * pick([0.25, 0.5, 0.75, 1, 1, 1.25, 1.5, 2]);
       const ml = (want / have) * per;
       return {
         q: `The order is <b>${drug} ${want} ${u}</b>. On hand: <b>${have} ${u} per ${per} mL</b>. How many mL do you give?`,
@@ -202,7 +209,14 @@ export const GENERATORS = {
   'particles': {
     title: 'Protons, neutrons and electrons', unit: 'atoms', lesson: 'atom', tol: 0,
     make() {
-      const iso = pick([['C', 14], ['I', 131], ['Tc', 99], ['K', 40], ['Co', 60], ['F', 18], ['O', 18], ['U', 235], ['Na', 23], ['Cl', 37], ['Fe', 56], ['Sr', 89], ['Ra', 223], ['P', 32]]);
+      if (Math.random() < 0.35) {
+        const [sym, A, q] = pick([['Na', 23, 1], ['K', 39, 1], ['Ca', 40, 2], ['Mg', 24, 2], ['Al', 27, 3], ['Fe', 56, 3], ['Fe', 56, 2], ['Cl', 35, -1], ['O', 16, -2], ['S', 32, -2], ['N', 14, -3], ['F', 19, -1], ['Br', 79, -1], ['Li', 7, 1], ['Zn', 64, 2], ['P', 31, -3], ['Cu', 63, 2], ['I', 127, -1]]);
+        const Z = BY_SYMBOL[sym].z, e = Z - q, ch = `${Math.abs(q) > 1 ? Math.abs(q) : ''}${q > 0 ? '+' : '−'}`;
+        const what = pick(['electrons', 'electrons', 'protons', 'neutrons']);
+        const ans = what === 'electrons' ? e : what === 'protons' ? Z : A - Z;
+        return { q: `How many <b>${what}</b> are in the ion <b><sup>${A}</sup>${sym}<sup>${ch}</sup></b>?`, answer: ans, unit: what, steps: [`Atomic number of ${sym} = ${Z} protons. Ions never change their protons.`, q > 0 ? `A ${ch} charge means ${q} electron${q > 1 ? 's' : ''} LOST: ${Z} − ${q} = ${e} electrons.` : `A ${ch} charge means ${-q} electron${q < -1 ? 's' : ''} GAINED: ${Z} + ${-q} = ${e} electrons.`, `Neutrons = mass number − protons = ${A} − ${Z} = ${A - Z}.`, `Answer: <b>${ans} ${what}</b>.`] };
+      }
+      const iso = pick([['H', 3], ['N', 15], ['Ga', 67], ['Tl', 201], ['Xe', 133], ['Y', 90], ['Ir', 192], ['Cs', 137], ['Se', 75], ['C', 14], ['I', 131], ['Tc', 99], ['K', 40], ['Co', 60], ['F', 18], ['O', 18], ['U', 235], ['Na', 23], ['Cl', 37], ['Fe', 56], ['Sr', 89], ['Ra', 223], ['P', 32]]);
       const [sym, A] = iso;
       const Z = BY_SYMBOL[sym].z;
       const what = pick(['neutrons', 'protons', 'electrons']);
@@ -213,10 +227,26 @@ export const GENERATORS = {
   'avg-mass': {
     title: 'Average atomic mass from isotopes', unit: 'atoms', lesson: 'atom',
     make() {
-      const sets = [['chlorine', [[34.969, 75.78], [36.966, 24.22]]], ['copper', [[62.930, 69.15], [64.928, 30.85]]], ['boron', [[10.013, 19.9], [11.009, 80.1]]], ['lithium', [[6.015, 7.59], [7.016, 92.41]]], ['bromine', [[78.918, 50.69], [80.916, 49.31]]]];
-      const [name, isos] = pick(sets);
+      const sets = [['chlorine', [[34.969, 75.78], [36.966, 24.22]]], ['copper', [[62.930, 69.15], [64.928, 30.85]]], ['boron', [[10.013, 19.9], [11.009, 80.1]]], ['lithium', [[6.015, 7.59], [7.016, 92.41]]], ['bromine', [[78.918, 50.69], [80.916, 49.31]]],
+        ['gallium', [[68.926, 60.11], [70.925, 39.89]]], ['silver', [[106.905, 51.84], [108.905, 48.16]]], ['rubidium', [[84.912, 72.17], [86.909, 27.83]]],
+        ['antimony', [[120.904, 57.21], [122.904, 42.79]]], ['magnesium', [[23.985, 78.99], [24.986, 10.00], [25.983, 11.01]]],
+        ['neon', [[19.992, 90.48], [20.994, 0.27], [21.991, 9.25]]], ['silicon', [[27.977, 92.23], [28.976, 4.68], [29.974, 3.09]]], ['potassium', [[38.964, 93.27], [40.962, 6.73]]]];
+      const r = Math.random();
+      if (r < 0.2) {
+        // Work backward: find the abundance of one isotope from the average.
+        const m1 = randInt(20, 120) + step(0.9, 0.99, 0.001), m2 = m1 + pick([1, 2, 2, 3]) + step(-0.01, 0.01, 0.001), p1 = step(15, 85, 0.1);
+        const avg = (m1 * p1 + m2 * (100 - p1)) / 100;
+        return { q: `Element X has two isotopes, mass <b>${m1.toFixed(3)} amu</b> and <b>${m2.toFixed(3)} amu</b>. Its average atomic mass is <b>${avg.toFixed(3)} amu</b>. What percent of X is the lighter isotope?`, answer: p1, unit: '%', tol: 0.01, steps: ['Let x = fraction of the lighter isotope, so the heavier one is (1 − x).', `${avg.toFixed(3)} = ${m1.toFixed(3)}x + ${m2.toFixed(3)}(1 − x)`, `${avg.toFixed(3)} − ${m2.toFixed(3)} = (${m1.toFixed(3)} − ${m2.toFixed(3)})x, so x = ${(avg - m2).toFixed(3)} / ${(m1 - m2).toFixed(3)} = ${(p1 / 100).toFixed(4)}`, `Lighter isotope: <b>${p1.toFixed(1)}%</b>`, 'Sense check: the average is closer to the more common isotope.'] };
+      }
+      let name, isos;
+      if (r < 0.5) {
+        // A made-up element, so the numbers are new every time.
+        const m1 = randInt(10, 150) + step(0.9, 0.99, 0.001), p1 = step(5, 95, 0.01);
+        name = `element ${pick(['X', 'Q', 'Z', 'M'])}`;
+        isos = [[m1, p1], [m1 + pick([1, 2, 2, 3]) + step(-0.01, 0.01, 0.001), Number((100 - p1).toFixed(2))]].map(([m, p]) => [Number(m.toFixed(3)), p]);
+      } else [name, isos] = pick(sets);
       const avg = isos.reduce((t, [m, p]) => t + (m * p) / 100, 0);
-      return { q: `Natural ${name} is ${isos.map(([m, p]) => `${p}% isotope of mass ${m} amu`).join(' and ')}. What is its average atomic mass?`, answer: avg, unit: 'amu', tol: 0.002, steps: ['Average = sum of (mass × fractional abundance). Turn each percent into a decimal.', isos.map(([m, p]) => `${m} × ${(p / 100).toFixed(4)} = ${(m * p / 100).toFixed(3)}`).join('<br>'), `Add them: <b>${avg.toFixed(2)} amu</b>`, 'Sense check: the average sits closer to the more common isotope.'] };
+      return { q: `${name.startsWith('element') ? `Made-up ${name}` : `Natural ${name}`} is ${isos.map(([m, p]) => `${p}% isotope of mass ${m} amu`).join(' and ')}. What is its average atomic mass?`, answer: avg, unit: 'amu', tol: 0.002, steps: ['Average = sum of (mass × fractional abundance). Turn each percent into a decimal.', isos.map(([m, p]) => `${m} × ${(p / 100).toFixed(4)} = ${(m * p / 100).toFixed(3)}`).join('<br>'), `Add them: <b>${avg.toFixed(2)} amu</b>`, 'Sense check: the average sits closer to the more common isotope.'] };
     },
   },
   'half-life': {
@@ -401,10 +431,17 @@ export const GENERATORS = {
   'partial-pressure': {
     title: 'Partial pressure (Dalton\'s law)', unit: 'attraction', lesson: 'gases',
     make() {
-      const fio2 = pick([21, 24, 28, 30, 35, 40, 50, 100]);
-      const Pt = pick([760, 760, 630, 523, 1520, 2280]);
-      const where = { 760: 'at sea level', 630: 'in Denver', 523: 'on a high mountain', 1520: 'in a hyperbaric chamber at 2 atm', 2280: 'in a hyperbaric chamber at 3 atm' }[Pt];
+      const fio2 = pick([21, 24, 28, 30, 32, 35, 36, 40, 44, 50, 60, 80, 100]);
+      const Pt = pick([760, 760, 630, 523, 1520, 2280, 700, 600]);
+      const where = { 760: 'at sea level', 630: 'in Denver', 523: 'on a high mountain', 1520: 'in a hyperbaric chamber at 2 atm', 2280: 'in a hyperbaric chamber at 3 atm', 700: 'in a hilltop town', 600: 'in an airplane cabin' }[Pt];
       const ans = (Pt * fio2) / 100;
+      if (Math.random() < 0.3) {
+        const gases = [['N2', 'nitrogen', 78], ['O2', 'oxygen', 21], ['Ar', 'argon', 1]];
+        const [, gname, pct] = pick(gases);
+        if (Math.random() < 0.5) return { q: `Air is about <b>${pct}% ${gname}</b>. What is the partial pressure of ${gname} ${where} (total <b>${Pt} mmHg</b>)?`, answer: (Pt * pct) / 100, unit: 'mmHg', steps: ['P<sub>gas</sub> = fraction × P<sub>total</sub>', `${(pct / 100).toFixed(2)} × ${Pt} mmHg = <b>${f((Pt * pct) / 100, 3)} mmHg</b>`] };
+        const pa = step(20, Pt - 20, 1);
+        return { q: `A gas mixture has a total pressure of <b>${Pt} mmHg</b>. Oxygen contributes <b>${pa} mmHg</b>. What percent of the mixture is oxygen?`, answer: (pa / Pt) * 100, unit: '%', steps: ['Fraction = P<sub>gas</sub> / P<sub>total</sub>', `${pa} / ${Pt} = ${(pa / Pt).toFixed(3)} → <b>${f((pa / Pt) * 100, 3)}%</b>`] };
+      }
       return { q: `Air with <b>${fio2}% oxygen</b> is breathed ${where} (total pressure <b>${Pt} mmHg</b>). What is the partial pressure of oxygen?`, answer: ans, unit: 'mmHg', steps: ['Dalton\'s law: each gas contributes pressure in proportion to its fraction. P<sub>O2</sub> = fraction × P<sub>total</sub>', `P<sub>O2</sub> = ${(fio2 / 100).toFixed(2)} × ${Pt} mmHg = <b>${f(ans, 3)} mmHg</b>`, 'Gases move from higher to lower partial pressure. That is why more O2 or higher total pressure pushes more oxygen into the blood.'] };
     },
   },
@@ -413,7 +450,7 @@ export const GENERATORS = {
   'molarity': {
     title: 'Molarity (mol/L)', unit: 'solutions', lesson: 'concentration',
     make() {
-      const [fm, name] = pick(COMPOUNDS.filter(([fm2]) => !['C3H8', 'Fe2O3', 'CaCO3', 'Mg(OH)2', 'Ca(OH)2'].includes(fm2)));
+      const [fm, name] = pick(COMPOUNDS.filter(([fm2]) => !['C3H8', 'Fe2O3', 'CaCO3', 'Mg(OH)2', 'Ca(OH)2', 'Al(OH)3', 'MgO', 'CaSO4', 'ZnO', 'N2O'].includes(fm2)));
       const M = mm(fm), g = step(1, 60, 0.5), mL = pick([100, 250, 500, 750, 1000, 2000]);
       const molar = g / M / (mL / 1000);
       if (Math.random() < 0.6) return { q: `<b>${f(g, 3)} g</b> of ${name} (${sub(fm)}) is dissolved to make <b>${mL} mL</b> of solution. What is the molarity?`, answer: molar, unit: 'M', steps: ['Molarity (M) = moles of solute / liters of solution', mmSteps(fm), `Moles: ${f(g, 3)} g ÷ ${M.toFixed(2)} g/mol = ${f(g / M, 3)} mol`, `Liters: ${mL} mL = ${mL / 1000} L`, `M = ${f(g / M, 3)} mol / ${mL / 1000} L = <b>${f(molar, 3)} M</b>`] };
@@ -425,8 +462,13 @@ export const GENERATORS = {
     make() {
       const fluids = [['D5W (5% dextrose)', 5, 'dextrose'], ['0.9% NaCl (normal saline)', 0.9, 'NaCl'], ['0.45% NaCl (half normal saline)', 0.45, 'NaCl'], ['D10W (10% dextrose)', 10, 'dextrose'], ['3% NaCl (hypertonic saline)', 3, 'NaCl'], ['D50 (50% dextrose)', 50, 'dextrose']];
       const [name, p, solute] = pick(fluids);
-      const vol = name.startsWith('D50') ? 50 : pick([250, 500, 1000]);
+      const vol = name.startsWith('D50') ? pick([25, 50]) : pick([50, 100, 250, 500, 1000, 1500]);
       const g = (p * vol) / 100;
+      if (Math.random() < 0.3) {
+        const sol = pick([['KCl', 'potassium chloride'], ['glucose', 'glucose'], ['NaCl', 'sodium chloride'], ['NaHCO3', 'sodium bicarbonate'], ['MgSO4', 'magnesium sulfate']]);
+        const v2 = pick([50, 100, 200, 250, 500]), g2 = step(0.5, 25, 0.5), p2 = (g2 / v2) * 100;
+        return { q: `<b>${f(g2, 3)} g</b> of ${sol[1]} is dissolved in water to make <b>${v2} mL</b> of solution. What is the percent (m/v) concentration?`, answer: p2, unit: '% (m/v)', steps: ['% (m/v) = grams of solute / mL of solution × 100', `${f(g2, 3)} g / ${v2} mL × 100 = <b>${f(p2, 3)}%</b>`, 'It is mL of SOLUTION (the final volume), not mL of water added.'] };
+      }
       return { q: `How many grams of ${solute} are in <b>${vol} mL of ${name}</b>?`, answer: g, unit: 'g', steps: ['Percent (m/v) means grams of solute per 100 mL of solution.', `${p}% = ${p} g / 100 mL`, `${vol} mL × ${frac(`${p} g`, '100 mL')} = <b>${f(g, 3)} g</b>`, solute === 'dextrose' ? `At about 3.4 kcal/g for IV dextrose, that is roughly ${Math.round(g * 3.4)} kcal.` : 'Sodium chloride is what makes saline isotonic, hypotonic or hypertonic.'] };
     },
   },
@@ -441,10 +483,14 @@ export const GENERATORS = {
   'meq': {
     title: 'Equivalents and mEq', unit: 'solutions', lesson: 'concentration',
     make() {
-      const ions = [['K+', 39.10, 1], ['Na+', 22.99, 1], ['Ca2+', 40.08, 2], ['Mg2+', 24.31, 2], ['Cl-', 35.45, 1]];
+      const ions = [['K+', 39.10, 1], ['Na+', 22.99, 1], ['Ca2+', 40.08, 2], ['Mg2+', 24.31, 2], ['Cl-', 35.45, 1], ['HCO3-', 61.02, 1], ['Li+', 6.94, 1], ['Fe2+', 55.85, 2]];
       const [ion, M, z] = pick(ions);
-      const meq = pick([10, 20, 40, 2, 4, 5]);
+      const meq = pick([2, 4, 5, 8, 10, 15, 20, 30, 40, 50]);
       const mg = (meq / z) * M;
+      if (Math.random() < 0.4) {
+        const mg2 = step(20, 1500, 10), meq2 = (mg2 / M) * z;
+        return { q: `How many <b>mEq</b> of ${ion} are in <b>${mg2} mg</b> of ${ion}?`, answer: meq2, unit: 'mEq', steps: [`1 mmol of ${ion} = ${z} mEq (its charge is ${z})`, `${mg2} mg × ${frac('1 mmol', `${M} mg`)} × ${frac(`${z} mEq`, '1 mmol')} = <b>${f(meq2, 3)} mEq</b>`] };
+      }
       return { q: `How many milligrams of <b>${ion}</b> are in <b>${meq} mEq</b>?`, answer: mg, unit: 'mg', steps: [`1 mol of ${ion} = ${z} equivalent${z > 1 ? 's' : ''} (its charge is ${z}), so 1 mmol = ${z} mEq`, `${meq} mEq × ${frac('1 mmol', `${z} mEq`)} × ${frac(`${M} mg`, '1 mmol')} = <b>${f(mg, 3)} mg</b>`, 'Electrolytes are dosed and reported in mEq because what matters to the body is the amount of charge.'] };
     },
   },

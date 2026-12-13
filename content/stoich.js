@@ -38,6 +38,8 @@ const ratios = {
     { front: 'Mole ratio', back: 'Conversion factor from the coefficients of a balanced equation.' },
     { front: 'N2 + 3H2 → 2NH3: mol NH3 from 2 mol N2', back: '4 mol NH3.' },
     { front: 'Can you use a mole ratio with grams directly?', back: 'No. Convert grams to moles first.' },
+    { front: 'CH4 + 2O2 → CO2 + 2H2O: mol O2 per mol CH4', back: '2 mol O2.' },
+    { front: 'How to set up a mole ratio', back: '(mol of what you want) / (mol of what you have), using the coefficients.' },
   ],
 };
 
@@ -79,6 +81,8 @@ const mass = {
     { front: 'Three steps from grams A to grams B', back: '÷ molar mass A, × mole ratio, × molar mass B.' },
     { front: 'Mass of Na in 1.00 g NaCl', back: 'About 0.393 g (22.99 / 58.44).' },
     { front: 'grams to atoms', back: '÷ molar mass, × 6.02 × 10^23 (× subscript for one element).' },
+    { front: 'Particles in 1 mol of anything', back: '6.022 × 10^23 (Avogadro\'s number).' },
+    { front: 'mmol to mg', back: 'Multiply by the molar mass: g/mol and mg/mmol are the same number.' },
   ],
 };
 
@@ -133,6 +137,8 @@ const yieldL = {
     { front: 'Excess reactant', back: 'Reactant left over after the reaction stops.' },
     { front: 'Theoretical yield', back: 'Maximum product calculated from the limiting reactant.' },
     { front: 'Percent yield formula', back: '(actual ÷ theoretical) × 100%.' },
+    { front: 'How to find the limiting reactant', back: 'Turn each reactant into moles of the same product. The one that makes less is limiting.' },
+    { front: 'Percent yield above 100%', back: 'The product is wet or impure, or there was a weighing error.' },
   ],
 };
 
@@ -155,6 +161,20 @@ const questions = [
   { id: 'q-st-14', lesson: 'yield', level: 3, type: 'mc', tags: [], stem: 'A percent yield above 100% most likely means:', choices: ['The reaction was perfect', 'The product is wet or impure', 'Mass was created', 'The limiting reactant was in excess'], answer: 1, explain: 'Mass cannot be created; extra mass is usually water or impurities.' },
   { id: 'q-st-15', lesson: 'yield', level: 4, type: 'mc', tags: [], stem: 'Why is acetylcysteine given in large amounts for acetaminophen overdose?', choices: ['So the toxic metabolite, not the antidote, is limiting', 'Because it is a vitamin', 'To make the reaction endothermic', 'Because it is the limiting reactant on purpose'], answer: 0, explain: 'Acetylcysteine replenishes glutathione to neutralize the toxic metabolite NAPQI. Giving excess ensures the toxin is used up.' },
   { id: 'q-st-16', lesson: 'yield', level: 5, type: 'mc', tags: [], stem: 'A 6-step synthesis has 80% yield at each step. The overall yield is closest to:', choices: ['80%', '48%', '26%', '13%'], answer: 2, explain: '0.80^6 = 0.262, so about 26%.' },
+  { id: 'q-st-19', lesson: 'ratios', level: 2, type: 'mc', tags: ['teas'], stem: 'In 2H2 + O2 → 2H2O, the mole ratio of H2 to O2 is:', choices: ['1 : 1', '1 : 2', '2 : 1', '4 : 1'], answer: 2, explain: 'Read the coefficients: 2 H2 for every 1 O2, so the ratio is 2 : 1.' },
+  { id: 'q-st-20', lesson: 'ratios', level: 3, type: 'mc', tags: [], stem: 'CH4 + 2O2 → CO2 + 2H2O. How many moles of H2O form when 1.5 mol CH4 burns completely?', choices: ['0.75 mol', '1.5 mol', '3.0 mol', '4.5 mol'], answer: 2, explain: '1.5 mol CH4 × (2 mol H2O / 1 mol CH4) = 3.0 mol H2O.' },
+  { id: 'q-st-21', lesson: 'ratios', level: 3, type: 'mc', tags: [], stem: '2H2O2 → 2H2O + O2. How many moles of O2 are released from 0.80 mol H2O2?', choices: ['0.20 mol', '0.40 mol', '0.80 mol', '1.6 mol'], answer: 1, explain: '0.80 mol H2O2 × (1 mol O2 / 2 mol H2O2) = 0.40 mol O2. The ratio is 1 : 2, so the answer is half.' },
+  { id: 'q-st-22', lesson: 'ratios', level: 4, type: 'mc', tags: [], stem: 'One mole of a chelating antidote binds one mole of a toxic metal ion. A patient has absorbed 0.020 mol of the metal. What is the minimum amount of antidote needed?', choices: ['0.010 mol', '0.020 mol', '0.040 mol', '0.20 mol'], answer: 1, explain: 'A 1 : 1 mole ratio means equal moles: 0.020 mol of antidote at minimum. In practice extra is given so binding is complete.' },
+  { id: 'q-st-23', lesson: 'mass', level: 2, type: 'mc', tags: ['teas'], stem: 'Which conversion factor turns grams of NaCl into moles of NaCl? (NaCl = 58.44 g/mol)', choices: ['1 mol / 58.44 g', '58.44 g / 1 mol', '6.022 × 10²³ / 1 mol', '1 mol / 22.4 L'], answer: 0, explain: 'Put the unit you want (mol) on top and the unit you are canceling (g) on the bottom: 1 mol / 58.44 g.' },
+  { id: 'q-st-24', lesson: 'mass', level: 3, type: 'mc', tags: [], stem: '2Mg + O2 → 2MgO. How many grams of MgO form from 4.86 g Mg? (Mg = 24.31, MgO = 40.31 g/mol)', choices: ['4.03 g', '4.86 g', '8.06 g', '16.1 g'], answer: 2, explain: '4.86 g ÷ 24.31 g/mol = 0.200 mol Mg. Ratio 2 : 2 gives 0.200 mol MgO. 0.200 mol × 40.31 g/mol = 8.06 g. The product is heavier because it gained oxygen.' },
+  { id: 'q-st-25', lesson: 'mass', level: 3, type: 'mc', tags: [], stem: 'How many water molecules are in 9.01 g of water (18.02 g/mol)?', choices: ['3.01 × 10²³', '6.02 × 10²³', '1.20 × 10²⁴', '5.42 × 10²⁴'], answer: 0, explain: '9.01 g ÷ 18.02 g/mol = 0.500 mol. 0.500 mol × 6.022 × 10²³ molecules/mol = 3.01 × 10²³ molecules.' },
+  { id: 'q-st-26', lesson: 'mass', level: 4, type: 'mc', tags: [], stem: 'A supplement order is 2.0 mmol of potassium chloride (KCl, 74.55 g/mol). About how many milligrams of KCl is that?', choices: ['37 mg', '75 mg', '149 mg', '1,490 mg'], answer: 2, explain: 'Molar mass in g/mol has the same number in mg/mmol. 2.0 mmol × 74.55 mg/mmol = 149 mg.' },
+  { id: 'q-st-27', lesson: 'yield', level: 2, type: 'mc', tags: ['teas'], stem: 'The limiting reactant is the one that:', choices: ['Has the smallest mass', 'Runs out first', 'Has the largest coefficient', 'Is left over at the end'], answer: 1, explain: 'The limiting reactant is used up first, so it sets the maximum amount of product. Smallest mass does not decide it; moles and the ratio do.' },
+  { id: 'q-st-28', lesson: 'yield', level: 3, type: 'mc', tags: [], stem: 'N2 + 3H2 → 2NH3 starts with 2.0 mol N2 and 3.0 mol H2. Which reactant is limiting, and how much NH3 can form?', choices: ['N2; 4.0 mol NH3', 'H2; 2.0 mol NH3', 'H2; 6.0 mol NH3', 'N2; 2.0 mol NH3'], answer: 1, explain: '2.0 mol N2 would need 6.0 mol H2, but only 3.0 mol is there, so H2 is limiting. 3.0 mol H2 × (2 mol NH3 / 3 mol H2) = 2.0 mol NH3.' },
+  { id: 'q-st-29', lesson: 'yield', level: 3, type: 'mc', tags: [], stem: 'The theoretical yield of aspirin in a lab is 2.50 g. A student collects 2.10 g. What is the percent yield?', choices: ['2.10%', '16.0%', '84.0%', '119%'], answer: 2, explain: '(2.10 g ÷ 2.50 g) × 100 = 84.0%. Actual goes on top, theoretical on the bottom.' },
+  { id: 'q-st-30', lesson: 'yield', level: 3, type: 'mc', tags: [], stem: 'A reaction has a theoretical yield of 12.0 g and usually gives a 75% yield. About how much product should you expect?', choices: ['3.0 g', '9.0 g', '12 g', '16 g'], answer: 1, explain: 'Actual = percent yield × theoretical = 0.75 × 12.0 g = 9.0 g.' },
+  { id: 'q-st-31', lesson: 'ratios', level: 1, type: 'mc', tags: [], stem: 'In a balanced equation, the big numbers in front of the formulas (coefficients) tell you:', choices: ['How many moles of each substance react or form', 'The mass of each substance in grams', 'How many atoms are inside each molecule', 'How fast the reaction goes'], answer: 0, explain: 'Coefficients are the recipe in moles (or molecules). Subscripts, the small numbers, tell you what is inside each molecule.' },
+  { id: 'q-st-32', lesson: 'yield', level: 1, type: 'mc', tags: [], stem: 'You have 12 bike frames and 20 wheels. Each bike needs 1 frame and 2 wheels. How many complete bikes can you build?', choices: ['10', '12', '20', '32'], answer: 0, explain: '20 wheels ÷ 2 per bike = 10 bikes. The wheels run out first, so they are the "limiting reactant" and 2 frames are left over.' },
 ];
 
 const glossary = [

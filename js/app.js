@@ -8,6 +8,7 @@ import { PRACTICAL, practicalEntries } from '../content/practice/practical.js';
 import { CASES } from '../content/practice/cases.js';
 import { TEAS_EXTRA } from '../content/practice/teas.js';
 import { GENERATORS, isCorrect, sig } from './problems.js';
+import { pickFresh, byStaleness, spreadFresh, makeUnseen } from './fresh.js';
 import { viewTools, viewTable, viewMolar, viewLookup } from './tools.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -16,6 +17,7 @@ const main = $('#main');
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const levelName = (n) => LEVELS[n - 1].name;
 const pct = (x) => Math.round(x * 100);
+const seenState = (q) => store.questionState(q.key);
 const shuffle = (a) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 // Per-section depth overrides ("explain simpler" / "go deeper"). Cleared when the global depth changes.
@@ -592,11 +594,9 @@ function quizHistoryHTML() {
 }
 
 function startQuiz() {
-  let pool = quizPool();
-  // Prioritize: missed first, then never seen, then the rest.
-  const rank = (q) => { const st = store.questionState(q.key); return !st ? 1 : st.lastCorrect === false ? 0 : 2; };
-  pool = shuffle(pool).sort((a, b) => rank(a) - rank(b)).slice(0, quizSetup.count);
-  quiz = { qs: shuffle(pool).map((q) => ({ ...q, order: shuffle(q.choices.map((_, i) => i)) })), i: 0, picked: new Set(), checked: false, score: 0, results: [] };
+  // Never-seen and longest-ago questions first, plus a few missed ones for review (js/fresh.js).
+  const pool = pickFresh(quizPool(), quizSetup.count, seenState);
+  quiz = { qs: pool.map((q) => ({ ...q, order: shuffle(q.choices.map((_, i) => i)) })), i: 0, picked: new Set(), checked: false, score: 0, results: [] };
   if (location.hash === '#/quiz/run') render(); else location.hash = '#/quiz/run';
 }
 
@@ -965,24 +965,17 @@ function examBlueprints() {
   return list;
 }
 
-// Sample n questions spread evenly over groups.
-function spread(groups, n) {
-  const pools = groups.map((g) => shuffle(g));
-  const out = [];
-  while (out.length < n && pools.some((p) => p.length)) for (const p of pools) { if (p.length && out.length < n) out.push(p.pop()); }
-  return out;
-}
 
 function buildExam(bp) {
   const examLevel = (q) => q.level >= 2 && q.level <= 4;
   let qs;
   if (bp.teas) {
-    const chem = shuffle(everyQuestion().filter((q) => q.tags.includes('teas') && q.level <= 3 && q.type !== 'sata')).slice(0, 12).map((q) => ({ ...q, section: 'chem' }));
-    const extra = (t, n) => shuffle(TEAS_EXTRA.filter((q) => q.topic === t)).slice(0, n).map((q) => ({ ...q, key: `teas/${q.id}`, type: 'mc', tags: ['teas'], section: t }));
+    const chem = byStaleness(everyQuestion().filter((q) => q.tags.includes('teas') && q.level <= 3 && q.type !== 'sata'), seenState).slice(0, 12).map((q) => ({ ...q, section: 'chem' }));
+    const extra = (t, n) => byStaleness(TEAS_EXTRA.filter((q) => q.topic === t).map((q) => ({ ...q, key: `teas/${q.id}`, type: 'mc', tags: ['teas'], section: t })), seenState).slice(0, n);
     qs = shuffle([...chem, ...extra('chem', 9), ...extra('sci', 9)]);
   } else {
     const groups = bp.units.map((id) => unitQuestions(findUnit(id)).filter(examLevel).map((q) => ({ ...q, section: id })));
-    qs = shuffle(spread(groups, bp.n));
+    qs = shuffle(spreadFresh(groups, bp.n, seenState));
   }
   return { bp, qs: qs.map((q) => ({ ...q, order: shuffle(q.choices.map((_, i) => i)) })), ans: qs.map(() => new Set()), flags: new Set(), i: 0, endAt: Date.now() + bp.mins * 60000, done: false };
 }
@@ -1109,6 +1102,9 @@ function viewExamResults() {
 
 // ---------- Math practice (generated problems with worked steps) ----------
 let prob = null;
+// Last few problems shown per generator, so "New problem" does not hand back one just seen.
+const recentProblems = {};
+const newProblem = (id, g) => makeUnseen(() => g.make(), (recentProblems[id] ||= []));
 function viewProblems() {
   const byUnit = readyUnits().map((u) => ({ u, gens: Object.entries(GENERATORS).filter(([, g]) => g.unit === u.id) })).filter((x) => x.gens.length);
   const stats = store.getSettings().probStats || {};
@@ -1125,7 +1121,7 @@ function viewProblems() {
 function viewProblem(id) {
   const g = GENERATORS[id];
   if (!g) { main.innerHTML = '<p>Not found. <a href="#/problems">Math practice</a></p>'; return; }
-  if (!prob || prob.id !== id) prob = { id, p: g.make(), checked: null, shown: false, streak: 0 };
+  if (!prob || prob.id !== id) prob = { id, p: newProblem(id, g), checked: null, shown: false, streak: 0 };
   const { p } = prob;
   const u = findUnit(g.unit);
   const stats = store.getSettings().probStats || {};
@@ -1169,7 +1165,7 @@ function viewProblem(id) {
     viewProblem(id);
   };
   if ($('#p-show')) $('#p-show').onclick = () => { prob.shown = true; viewProblem(id); };
-  $('#p-new').onclick = () => { prob = { id, p: g.make(), checked: null, shown: false, streak: prob.streak }; viewProblem(id); $('#p-ans')?.focus(); };
+  $('#p-new').onclick = () => { prob = { id, p: newProblem(id, g), checked: null, shown: false, streak: prob.streak }; viewProblem(id); $('#p-ans')?.focus(); };
   if (prob.checked === null) $('#p-ans').focus({ preventScroll: true });
 }
 const sigFmt = (x) => typeof x === 'string' ? x : (Math.abs(x) >= 1e6 || (Math.abs(x) < 1e-3 && x !== 0) ? x.toExponential(2) : sig(x, Math.abs(x) >= 100 ? 4 : 3));
