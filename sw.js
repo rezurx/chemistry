@@ -1,5 +1,5 @@
 // Offline support: cache the app shell and content, serve cache first, refresh in the background.
-const VERSION = 'chem-tutor-v1';
+const VERSION = 'chem-tutor-v2';
 const ASSETS = [
   './', 'index.html', 'css/app.css', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
   'img/megan/hero.webp', 'img/megan/lab.webp', 'img/megan/face.webp', 'img/megan/portrait.webp',
@@ -7,7 +7,7 @@ const ASSETS = [
   'content/elements.js', 'content/figures.js', 'content/measurement.js', 'content/metabolism.js', 'content/nucleic.js',
   'content/organic.js', 'content/practice/cases.js', 'content/practice/practical.js', 'content/practice/teas.js', 'content/proteins.js',
   'content/reactions.js', 'content/solutions.js', 'content/stoich.js', 'js/app.js', 'js/catalog.js',
-  'js/problems.js', 'js/speech.js', 'js/store.js', 'js/tools.js',
+  'js/problems.js', 'js/profiles.js', 'js/speech.js', 'js/store.js', 'js/tools.js', 'js/who.js',
 ];
 
 self.addEventListener('install', (e) => {

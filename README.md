@@ -41,3 +41,18 @@ GitHub Pages deploys `main` automatically through `.github/workflows/pages.yml` 
 See [CONTENT_GUIDE.md](CONTENT_GUIDE.md). Image ideas for ChatGPT are in [IMAGE_REQUESTS.md](IMAGE_REQUESTS.md).
 
 Teaching content simplifies real care. Always follow the instructor, current guidelines and facility policy.
+
+## Several people on one device
+
+The first screen asks "Who's studying?". Each person gets their own progress, with an optional
+4-digit PIN so nobody opens someone else's by mistake (it is not real security). Everything still
+stays on the device; there is no server or account.
+
+- `js/profiles.js` and `js/who.js` are shared word for word by the Study Hub and every course app.
+  Change them in one repo, copy them to the others. All apps are on the same site, so picking a
+  person in one app carries over to the rest.
+- Progress keys: whoever used the apps before profiles existed keeps the original keys
+  (`chem-tutor-v1`, `ap-tutor-v1`, `study-hub-v1`), so their saved progress is untouched. Everyone
+  else gets `<key>@<id>`, for example `chem-tutor-v1@u2`.
+- A new course app should call `ensureProfiles` on start, then save under `userKey(BASE_KEY, person)`,
+  and its key should be added to `APP_KEYS` in `js/profiles.js`.

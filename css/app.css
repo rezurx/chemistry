@@ -323,3 +323,6 @@ details.card > summary { cursor: pointer; font-weight: 600; }
 .ptable-wrap { overflow-x: auto; }
 .ptable-wrap .ptable { min-width: 540px; }
 .meg-wave, .meg-cheer, .meg-face, .meg-portrait { background: #ede9fe; }
+
+/* Who's studying screen: hide the app chrome until someone is picked. */
+body.who-mode .tabbar, body.who-mode .depth { display: none; }
