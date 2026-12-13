@@ -1,7 +1,10 @@
 // Local progress and settings. Everything is stored on this device in localStorage.
 // Export/import lets her move progress between devices without a server.
 
-const KEY = 'chem-tutor-v1';
+// Base key. With several people on one device, each person's progress is saved under
+// userKey(BASE_KEY, person) from profiles.js; the app calls useKey() once someone is signed in.
+export const BASE_KEY = 'chem-tutor-v1';
+let KEY = BASE_KEY;
 const DAY = 24 * 60 * 60 * 1000;
 
 // Leitner-style spaced repetition: box n means "next review in INTERVALS[n] days".
@@ -16,6 +19,16 @@ const defaults = () => ({
 });
 
 let state = load();
+
+// Switch to another person's saved progress. Returns true if they already had some.
+export function useKey(key) {
+  KEY = key;
+  let had = false;
+  try { had = !!localStorage.getItem(key); } catch { /* blocked */ }
+  state = load();
+  listeners.forEach((fn) => fn());
+  return had;
+}
 
 function load() {
   try {

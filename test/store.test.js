@@ -53,3 +53,13 @@ assert.equal(store.questionState('q2').right, 1);
 assert.throws(() => store.importData('{"app":"other"}'));
 
 console.log('✔ Store tests passed');
+
+// Switching people loads their own progress.
+mem['chem-tutor-v1@u2'] = JSON.stringify({ lessons: { 'x/y': { completed: 1 } } });
+assert.equal(store.useKey('chem-tutor-v1@u2'), true);
+assert.ok(store.lessonState('x/y').completed);
+assert.equal(store.useKey('chem-tutor-v1@u3'), false);
+assert.equal(store.lessonState('x/y').completed, undefined);
+store.markLesson('p/q', 'opened');
+assert.ok(JSON.parse(mem['chem-tutor-v1@u3']).lessons['p/q'].opened);
+console.log('store switching tests passed');

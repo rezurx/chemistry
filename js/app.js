@@ -1,5 +1,7 @@
 import { LEVELS, COURSES, TEXTBOOKS, DEFAULT_BOOK, TESTS, allUnits, findUnit, findLesson, readyUnits, unitCards, unitQuestions, everyCard, everyQuestion } from './catalog.js';
 import * as store from './store.js';
+import * as profiles from './profiles.js';
+import { renderWho } from './who.js';
 import * as speech from './speech.js';
 import { FIGURES } from '../content/figures.js';
 import { PRACTICAL, practicalEntries } from '../content/practice/practical.js';
@@ -210,6 +212,7 @@ const routes = [
 ];
 
 function render() {
+  if (!signedIn) return;
   const hash = location.hash || '#/';
   for (const [re, fn] of routes) {
     const m = hash.match(re);
@@ -1233,6 +1236,7 @@ function viewSettings() {
   const units = readyUnits();
   main.innerHTML = `
     <h1>⚙️ Me</h1>
+    ${whoCardHTML()}
     ${roadHTML()}
     <div class="card"><h3>My progress</h3>
       ${units.map((u) => `<p><b>${esc(u.title)}</b>: ${pct(unitMastery(u))}% mastered<div class="meter"><i style="width:${pct(unitMastery(u))}%"></i></div></p>`).join('')}
@@ -1272,7 +1276,23 @@ function viewSettings() {
       <p>Install it: in Safari tap Share, then "Add to Home Screen". In Chrome or Edge use "Install app" in the menu.</p></div>`;
   $('#s-theme').onchange = (e) => { store.setSetting('theme', e.target.value); applySettings(); };
   $('#s-font').onchange = (e) => { store.setSetting('fontScale', Number(e.target.value)); applySettings(); };
-  $('#s-name').onchange = (e) => store.setSetting('name', e.target.value.trim());
+  $('#s-name').onchange = (e) => {
+    const n = e.target.value.trim();
+    store.setSetting('name', n);
+    if (n && signedIn) { try { profiles.renameUser(localStorage, signedIn.id, n); signedIn.name = profiles.cleanName(n); } catch (err) { toast(err.message); } }
+  };
+  $('#s-switch').onclick = () => { profiles.signOut(localStorage); showWho(); };
+  $('#s-pin').onclick = () => {
+    const f = $('#s-pin-form');
+    f.hidden = !f.hidden;
+    if (!f.hidden) $('#s-pin-new').focus();
+  };
+  $('#s-pin-form').onsubmit = (e) => {
+    e.preventDefault();
+    const pin = $('#s-pin-new').value.trim();
+    try { profiles.setPin(localStorage, signedIn.id, pin); toast(pin ? 'PIN saved.' : 'PIN removed.'); render(); }
+    catch (err) { toast(err.message); }
+  };
   $('#s-breaks').onchange = (e) => store.setSetting('breaks', e.target.checked);
   $('#s-spicy').onchange = (e) => store.setSetting('spicy', e.target.checked);
   $('#s-book').onchange = (e) => store.setSetting('textbook', e.target.value);
@@ -1307,9 +1327,47 @@ if (speech.supported && 'onvoiceschanged' in speechSynthesis) {
   speechSynthesis.onvoiceschanged = () => { if (location.hash === '#/settings') render(); };
 }
 
+// ---------- Who's studying ----------
+// Several people can share one device. Each person's progress lives under their own key (see
+// js/profiles.js). Whoever used the app before profiles existed keeps the original key and data.
+let signedIn = null;
+
+function whoCardHTML() {
+  const p = profiles.loadProfiles(localStorage);
+  const me = profiles.currentUser(p) || signedIn;
+  return `<div class="card"><h3>Who's studying</h3>
+    <p>Signed in as <b>${esc(me ? me.name : '')}</b>${p.users.length > 1 ? ` · ${p.users.length} people use this device` : ''}.</p>
+    <div class="row"><button class="btn" id="s-switch">👥 Switch person</button>
+      <button class="btn" id="s-pin">🔒 ${profiles.needsPin(me) ? 'Change or remove PIN' : 'Add a PIN'}</button></div>
+    <form id="s-pin-form" hidden class="field"><label for="s-pin-new">New 4-digit PIN (leave blank to remove it)</label>
+      <div class="row"><input id="s-pin-new" inputmode="numeric" pattern="[0-9]*" maxlength="4" type="password" autocomplete="off">
+      <button class="btn primary" type="submit">Save PIN</button></div></form>
+  </div>`;
+}
+
+function startAs(user) {
+  const had = store.useKey(profiles.userKey(store.BASE_KEY, user));
+  if (!had) store.setSetting('name', user.name);
+  signedIn = user;
+  document.body.classList.remove('who-mode');
+  applySettings();
+  render();
+}
+
+function showWho() {
+  signedIn = null;
+  speech.stop(true);
+  player.hidden = true;
+  document.body.classList.add('who-mode');
+  renderWho(main, { storage: localStorage, title: 'Chem Tutor.', onDone: (u) => { main.onclick = main.onsubmit = null; startAs(u); } });
+}
+
 // ---------- Boot ----------
-applySettings();
-render();
+{
+  const p = profiles.ensureProfiles(localStorage, [store.BASE_KEY], store.getSettings().name);
+  const me = profiles.currentUser(p);
+  if (me) startAs(me); else showWho();
+}
 
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   navigator.serviceWorker.register('sw.js').catch(() => {});
