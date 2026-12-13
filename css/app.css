@@ -72,6 +72,13 @@ h3 { font-size: 1.05rem; margin: 1rem 0 .4rem; }
   padding: calc(8px + env(safe-area-inset-top)) 14px 8px;
   background: var(--surface); border-bottom: 1px solid var(--line);
 }
+.topbar-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.hub-link {
+  display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+  font-size: .85rem; font-weight: 600; color: var(--brand); text-decoration: none;
+  padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px;
+}
+.hub-link:hover { border-color: var(--brand); }
 .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; color: var(--text); text-decoration: none; white-space: nowrap; }
 .depth { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .depth-label { font-size: .8rem; color: var(--muted); }
