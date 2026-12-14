@@ -1,5 +1,5 @@
 // Offline support: cache the app shell and content, serve cache first, refresh in the background.
-const VERSION = 'chem-tutor-v5';
+const VERSION = 'chem-tutor-v6';
 const ASSETS = [
   './', 'index.html', 'css/app.css', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
   'img/megan/hero.webp', 'img/megan/lab.webp', 'img/megan/face.webp', 'img/megan/portrait.webp',
