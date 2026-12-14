@@ -1,5 +1,5 @@
 // Offline support: cache the app shell and content, serve cache first, refresh in the background.
-const VERSION = 'chem-tutor-v4';
+const VERSION = 'chem-tutor-v5';
 const ASSETS = [
   './', 'index.html', 'css/app.css', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
   'img/megan/hero.webp', 'img/megan/lab.webp', 'img/megan/face.webp', 'img/megan/portrait.webp',
@@ -11,7 +11,7 @@ const ASSETS = [
 ];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(ASSETS.map((a) => new Request(a, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (e) => {
@@ -22,14 +22,20 @@ self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
   const url = new URL(e.request.url);
   if (url.pathname.includes('/audio/')) { e.respondWith(audio(e.request, url)); return; }
+  // Pictures rarely change: serve them from the cache first. Everything else (pages, code, lessons)
+  // goes to the network first so updates show up on the next open, and falls back to the cache offline.
+  const cacheFirst = url.pathname.includes('/img/') || url.pathname.includes('/icons/');
   e.respondWith(
     caches.open(VERSION).then(async (cache) => {
-      const cached = await cache.match(e.request, { ignoreSearch: true });
-      const network = fetch(e.request).then((res) => {
+      const network = fetch(e.request, { cache: 'no-cache' }).then((res) => {
         if (res.status === 200) cache.put(e.request, res.clone()).catch(() => {});
         return res;
-      }).catch(() => cached || Response.error());
-      return cached || network;
+      });
+      if (cacheFirst) {
+        const cached = await cache.match(e.request, { ignoreSearch: true });
+        if (cached) { network.catch(() => {}); return cached; }
+      }
+      return network.catch(async () => (await cache.match(e.request, { ignoreSearch: true })) || Response.error());
     })
   );
 });
