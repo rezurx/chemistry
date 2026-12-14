@@ -10,7 +10,9 @@ import { molarMass, BY_SYMBOL } from '../content/elements.js';
 const rand = (a, b) => a + Math.random() * (b - a);
 const randInt = (a, b) => Math.floor(rand(a, b + 1));
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
-const step = (a, b, s) => Math.round(rand(a, b) / s) * s;
+// Round to the step's own decimal places so 0.1 * 3 shows as 0.3, not 0.30000000000000004.
+const placesOf = (s) => { const t = String(s).split('e-'); return t.length > 1 ? Number(t[1]) : (t[0].split('.')[1] || '').length; };
+const step = (a, b, s) => Number((Math.round(rand(a, b) / s) * s).toFixed(placesOf(s)));
 
 // Format with n significant figures, without scientific notation for everyday sizes.
 export function sig(x, n = 3) {
@@ -665,22 +667,32 @@ Object.assign(GENERATORS, {
   'sig-calc': {
     title: 'Significant figures in calculations', unit: 'measurement', lesson: 'units', tol: 1e-9,
     make() {
-      const nums = [() => step(1, 99, 0.1), () => step(1, 9.9, 0.01), () => step(10, 999, 1), () => step(0.01, 0.99, 0.001), () => step(1, 99, 0.01)];
-      const a = pick(nums)(), b = pick(nums)();
-      const sfOf = (v) => { const t = String(v).replace('.', '').replace(/^0+/, ''); return t.length; };
-      const dpOf = (v) => (String(v).split('.')[1] || '').length;
+      // Each operand is a measurement written as a string with its intended digits, so a
+      // trailing zero like 0.100 stays visible and counts. Whole numbers ending in 0 are
+      // skipped because their sig figs are ambiguous.
+      const kinds = [[1, 99, 0.1], [1, 9.9, 0.01], [11, 999, 1], [0.011, 0.99, 0.001], [1, 99, 0.01]];
+      const measure = () => {
+        const [lo, hi, s] = pick(kinds);
+        let t;
+        do { t = step(lo, hi, s).toFixed(placesOf(s)); } while (!t.includes('.') && t.endsWith('0'));
+        return t;
+      };
+      const as = measure(), bs = measure();
+      const a = Number(as), b = Number(bs);
+      const sfOf = (t) => t.replace('.', '').replace(/^0+/, '').length;
+      const dpOf = (t) => (t.split('.')[1] || '').length;
       if (Math.random() < 0.5) {
         const op = pick(['×', '÷']);
         const raw = op === '×' ? a * b : a / b;
-        const n = Math.min(sfOf(a), sfOf(b));
+        const n = Math.min(sfOf(as), sfOf(bs));
         const ans = Number(raw.toPrecision(n));
-        return { q: `Calculate and round correctly: <b>${a} ${op} ${b}</b>`, answer: ans, unit: '', steps: ['Multiplying or dividing: the answer keeps as many <b>significant figures</b> as the measurement with the fewest.', `${a} has ${sfOf(a)}; ${b} has ${sfOf(b)}. So keep ${n}.`, `Calculator: ${raw.toPrecision(8)}. Rounded to ${n} sig figs: <b>${sig(ans, n)}</b>`] };
+        return { q: `Calculate and round correctly: <b>${as} ${op} ${bs}</b>`, answer: ans, unit: '', steps: ['Multiplying or dividing: the answer keeps as many <b>significant figures</b> as the measurement with the fewest.', `${as} has ${sfOf(as)}; ${bs} has ${sfOf(bs)}. So keep ${n}.`, `Calculator: ${raw.toPrecision(8)}. Rounded to ${n} sig figs: <b>${sig(ans, n)}</b>`] };
       }
       const op = pick(['+', '−']);
       const raw = op === '+' ? a + b : a - b;
-      const d = Math.min(dpOf(a), dpOf(b));
+      const d = Math.min(dpOf(as), dpOf(bs));
       const ans = Number(raw.toFixed(d));
-      return { q: `Calculate and round correctly: <b>${a} ${op} ${b}</b>`, answer: ans, unit: '', steps: ['Adding or subtracting: the answer keeps as many <b>decimal places</b> as the measurement with the fewest.', `${a} has ${dpOf(a)} decimal place${dpOf(a) === 1 ? '' : 's'}; ${b} has ${dpOf(b)}. So keep ${d}.`, `Calculator: ${Number(raw.toFixed(6))}. Rounded: <b>${ans.toFixed(d)}</b>`] };
+      return { q: `Calculate and round correctly: <b>${as} ${op} ${bs}</b>`, answer: ans, unit: '', steps: ['Adding or subtracting: the answer keeps as many <b>decimal places</b> as the measurement with the fewest.', `${as} has ${dpOf(as)} decimal place${dpOf(as) === 1 ? '' : 's'}; ${bs} has ${dpOf(bs)}. So keep ${d}.`, `Calculator: ${Number(raw.toFixed(6))}. Rounded: <b>${ans.toFixed(d)}</b>`] };
     },
   },
   'english-metric': {

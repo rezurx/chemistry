@@ -134,6 +134,7 @@ for (const [id, g] of Object.entries(GENERATORS)) {
     const okAns = typeof p.answer === 'string' ? p.answer.length > 0 : Number.isFinite(p.answer);
     if (!okAns || /undefined|\bNaN\b|Infinity|\[object/.test(txt)) { fail(`generator ${id}: bad output: ${txt.slice(0, 120)}`); break; }
     if (EM_DASH.test(txt)) { fail(`generator ${id}: em dash`); break; }
+    if (/\d\.\d*(0{8,}|9{8,})\d/.test(p.q.replace(/<[^>]+>/g, ''))) { fail(`generator ${id}: floating-point garbage in question: ${p.q.slice(0, 120)}`); break; }
     if (!isCorrect(g, p, String(p.answer))) { fail(`generator ${id}: its own answer is graded wrong`); break; }
   }
 }
