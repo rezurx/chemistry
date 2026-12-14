@@ -63,3 +63,20 @@ assert.equal(store.lessonState('x/y').completed, undefined);
 store.markLesson('p/q', 'opened');
 assert.ok(JSON.parse(mem['chem-tutor-v1@u3']).lessons['p/q'].opened);
 console.log('store switching tests passed');
+
+// Depth migration from the old five-level scale (4 = Nursing, 5 = Expert) to the four-level one.
+{
+  const old = (depth) => JSON.stringify({ settings: { depth, name: 'Megan' }, cards: { x: { box: 2 } } });
+  mem['mig-a'] = old(4); store.useKey('mig-a');
+  assert.equal(store.getSettings().depth, 3, 'old Nursing depth becomes College');
+  assert.equal(store.cardState('x').box, 2, 'progress kept');
+  mem['mig-b'] = old(5); store.useKey('mig-b');
+  assert.equal(store.getSettings().depth, 4, 'old Expert depth becomes the new Expert');
+  store.setSetting('depth', 4); store.useKey('mig-b');
+  assert.equal(store.getSettings().depth, 4, 'new depth 4 is not migrated again');
+  mem['mig-c'] = old(2); store.useKey('mig-c');
+  assert.equal(store.getSettings().depth, 2);
+  store.importData(JSON.stringify({ app: 'chem-tutor', data: JSON.parse(old(5)) }));
+  assert.equal(store.getSettings().depth, 4, 'old backups migrate on import');
+  console.log('✔ Depth migration tests passed');
+}

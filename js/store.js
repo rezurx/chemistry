@@ -11,7 +11,7 @@ const DAY = 24 * 60 * 60 * 1000;
 export const INTERVALS = [0, 1, 3, 7, 14, 30, 60];
 
 const defaults = () => ({
-  settings: { depth: 3, theme: 'auto', fontScale: 1, rate: 1, voice: '', name: 'Megan', breaks: true },
+  settings: { depth: 3, theme: 'auto', fontScale: 1, rate: 1, voice: '', name: 'Megan', breaks: true, levelsV: 2 },
   cards: {},      // cardId -> { box, due, seen, lapses }
   questions: {},  // questionId -> { right, wrong, last, lastCorrect }
   lessons: {},    // lessonId -> { opened, completed }
@@ -34,11 +34,22 @@ function load() {
   try {
     const raw = JSON.parse(localStorage.getItem(KEY));
     if (!raw) return defaults();
-    const d = defaults();
-    return { ...d, ...raw, settings: { ...d.settings, ...(raw.settings || {}) } };
+    return merge(raw);
   } catch {
     return defaults();
   }
+}
+
+// Depth used to have five levels (the old level 4 was Nursing). Saved depths from before then are
+// mapped onto the four levels now: old 4 (Nursing) becomes College, old 5 (Expert) becomes 4.
+function migrateDepth(d) { return d >= 5 ? 4 : d === 4 ? 3 : d; }
+function merge(raw) {
+  const d = defaults();
+  const old = raw.settings || {};
+  const settings = { ...d.settings, ...old };
+  if (!old.levelsV && old.depth) settings.depth = migrateDepth(old.depth);
+  settings.levelsV = 2;
+  return { ...d, ...raw, settings };
 }
 
 function save() {
@@ -126,8 +137,7 @@ export const exportData = () => JSON.stringify({ app: 'chem-tutor', version: 1, 
 export function importData(text) {
   const parsed = JSON.parse(text);
   if (parsed.app !== 'chem-tutor' || !parsed.data) throw new Error('Not a Chem Tutor backup file.');
-  const d = defaults();
-  state = { ...d, ...parsed.data, settings: { ...d.settings, ...(parsed.data.settings || {}) } };
+  state = merge(parsed.data);
   save();
 }
 export function resetAll() { const s = state.settings; state = defaults(); state.settings = s; save(); }

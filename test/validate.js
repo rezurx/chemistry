@@ -1,5 +1,5 @@
 // Validates every content unit: structure, five depth levels, question answers, ids, and style rules.
-import { COURSES } from '../js/catalog.js';
+import { COURSES, LEVELS } from '../js/catalog.js';
 import { FIGURES } from '../content/figures.js';
 
 let errors = 0;
@@ -29,9 +29,9 @@ for (const course of COURSES) {
         sections++;
         if (sectionIds.has(s.id)) fail(`${unit.id}: duplicate section id ${s.id}`);
         sectionIds.add(s.id);
-        if (!Array.isArray(s.levels) || s.levels.length !== 5) fail(`${l.id}/${s.id}: needs exactly 5 levels`);
+        if (!Array.isArray(s.levels) || s.levels.length !== LEVELS.length) fail(`${l.id}/${s.id}: needs exactly ${LEVELS.length} levels`);
         s.levels.forEach((t, i) => checkText(`${l.id}/${s.id} level ${i + 1}`, t));
-        if (s.clinical) checkText(`${s.id} clinical`, s.clinical);
+        if (s.clinical) fail(`${s.id}: clinical boxes were removed; keep lessons on chemistry`);
         if (s.remember) checkText(`${s.id} remember`, s.remember);
         if (s.figure && !FIGURES[s.figure]) fail(`${s.id}: unknown figure ${s.figure}`);
       }
@@ -48,7 +48,8 @@ for (const course of COURSES) {
       if (qids.has(q.id)) fail(`${w}: duplicate question id`);
       qids.add(q.id);
       if (!lessonIds.has(q.lesson)) fail(`${w}: unknown lesson ${q.lesson}`);
-      if (!(q.level >= 1 && q.level <= 5)) fail(`${w}: bad level`);
+      if (!(q.level >= 1 && q.level <= LEVELS.length)) fail(`${w}: bad level`);
+      if (q.tags.includes('nclex')) fail(`${w}: nursing/NCLEX questions were removed; keep questions on chemistry`);
       checkText(`${w} stem`, q.stem);
       checkText(`${w} explain`, q.explain);
       q.choices.forEach((c) => checkText(`${w} choice`, c));
@@ -71,14 +72,12 @@ for (const course of COURSES) {
     // Every lesson should have questions at several levels.
     for (const l of d.lessons) {
       const levels = new Set(d.questions.filter((q) => q.lesson === l.id).map((q) => q.level));
-      if (levels.size < 4) fail(`${l.id}: questions cover only levels ${[...levels].join(',')}`);
+      if (levels.size < 3) fail(`${l.id}: questions cover only levels ${[...levels].join(',')}`);
     }
   }
 }
-// ---- Practice content: lab practical pins, case studies, TEAS extras ----
+// ---- Practice content: lab practical pins ----
 const { PRACTICAL, practicalEntries } = await import('../content/practice/practical.js');
-const { CASES } = await import('../content/practice/cases.js');
-const { TEAS_EXTRA } = await import('../content/practice/teas.js');
 const figUnits = new Set();
 for (const c of COURSES) for (const u of c.units) for (const l of u.data?.lessons || []) for (const s of l.sections) if (s.figure) figUnits.add(s.figure);
 let pins = 0;
@@ -97,29 +96,7 @@ for (const fig of Object.keys(PRACTICAL)) {
   }
   if (answers.size < 3) fail(`practical ${fig}: needs at least 3 pins`);
 }
-const caseIds = new Set();
-const unitIds = new Set(COURSES.flatMap((c) => c.units.map((u) => u.id)));
-for (const c of CASES) {
-  if (caseIds.has(c.id)) fail(`case ${c.id}: duplicate id`);
-  caseIds.add(c.id);
-  [c.title, c.intro, ...c.takeaways].forEach((t) => checkText(`case ${c.id}`, t));
-  c.units.forEach((u) => unitIds.has(u) || fail(`case ${c.id}: unknown unit ${u}`));
-  c.steps.forEach((s, i) => {
-    [s.info, s.stem, s.explain, ...s.choices].forEach((t) => checkText(`case ${c.id} step ${i + 1}`, t));
-    if (!(Number.isInteger(s.answer) && s.answer >= 0 && s.answer < s.choices.length)) fail(`case ${c.id} step ${i + 1}: bad answer`);
-  });
-}
-const teasIds = new Set();
-for (const q of TEAS_EXTRA) {
-  if (teasIds.has(q.id)) fail(`teas ${q.id}: duplicate id`);
-  teasIds.add(q.id);
-  if (!['bio', 'chem', 'sci'].includes(q.topic)) fail(`teas ${q.id}: bad topic`);
-  [q.stem, q.explain, ...q.choices].forEach((t) => checkText(`teas ${q.id}`, t));
-  if (!(Number.isInteger(q.answer) && q.answer >= 0 && q.answer < q.choices.length)) fail(`teas ${q.id}: bad answer`);
-}
-const teasCount = (t) => TEAS_EXTRA.filter((q) => q.topic === t).length;
-if (teasCount('bio') < 10 || teasCount('chem') < 9 || teasCount('sci') < 9) fail('teas: not enough questions for a mock exam');
-console.log(`Practice: ${Object.keys(PRACTICAL).length} lab diagrams (${pins} pins), ${CASES.length} cases, ${TEAS_EXTRA.length} TEAS extra questions.`);
+console.log(`Practice: ${Object.keys(PRACTICAL).length} lab diagrams (${pins} pins).`);
 
 // ---- Math practice generators: every problem type must produce clean, self-consistent problems ----
 const { GENERATORS, isCorrect, BALANCE } = await import('../js/problems.js');
@@ -147,7 +124,7 @@ for (const [eq, co] of BALANCE) {
 }
 console.log(`Math practice: ${Object.keys(GENERATORS).length} problem types, ${BALANCE.length} balancing equations checked.`);
 
-console.log(`Checked ${units} unit(s), ${sections} sections x 5 levels, ${cards} flashcards, ${questions} questions, ${terms} glossary terms.`);
+console.log(`Checked ${units} unit(s), ${sections} sections x ${LEVELS.length} levels, ${cards} flashcards, ${questions} questions, ${terms} glossary terms.`);
 if (errors) { console.error(`${errors} problem(s) found.`); process.exit(1); }
 console.log('✔ Content OK');
 
