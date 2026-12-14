@@ -26,9 +26,8 @@ import metabolism from '../content/metabolism.js';
 export const LEVELS = [
   { n: 1, name: 'Like I\'m 5', short: 'Age 5', desc: 'Everyday words, stories and comparisons. No jargon, no math.' },
   { n: 2, name: 'High school', short: 'High school', desc: 'Basic chemistry words, simple cause and effect, easy numbers.' },
-  { n: 3, name: 'College', short: 'College', desc: 'What CHEM 1030 expects on exams: correct terms, rules and worked problems.' },
-  { n: 4, name: 'Nursing', short: 'Nursing', desc: 'Dosage math, IV fluids, lab values, drugs and patient safety (NCLEX thinking).' },
-  { n: 5, name: 'Expert', short: 'Expert', desc: 'Graduate and research depth: quantum and thermodynamic detail, mechanisms, open questions.' },
+  { n: 3, name: 'College', short: 'College', desc: 'Your textbook\'s level, and what CHEM 1030 expects on exams: correct terms, rules and worked problems.' },
+  { n: 4, name: 'Expert', short: 'Expert', desc: 'Optional extra depth beyond the course: quantum and thermodynamic detail, mechanisms, open questions. Not on your tests.' },
 ];
 
 export const TEXTBOOKS = [
@@ -51,10 +50,10 @@ export const COURSES = [
     name: 'Fundamentals of Chemistry',
     note: 'Units follow the order of the Fall 2026 syllabus.',
     units: [
-      { id: 'measurement', title: '1. Matter and Measurement', blurb: 'Scientific method, matter, metric system, significant figures, dimensional analysis and dosage math.', chapters: { frost4: '1', ball: '1' }, data: measurement },
-      { id: 'atoms', title: '2. Atoms and Radioactivity', blurb: 'Atomic structure, isotopes, the periodic table, nuclear reactions, half-life, medical isotopes.', chapters: { frost4: '2', ball: '2, 11' }, data: atoms },
+      { id: 'measurement', title: '1. Matter and Measurement', blurb: 'Scientific method, matter, metric system, significant figures, dimensional analysis, density and temperature.', chapters: { frost4: '1', ball: '1' }, data: measurement },
+      { id: 'atoms', title: '2. Atoms and Radioactivity', blurb: 'Atomic structure, isotopes, the periodic table, nuclear reactions, half-life, fission and fusion.', chapters: { frost4: '2', ball: '2, 11' }, data: atoms },
       { id: 'compounds', title: '3. Compounds: How Elements Combine', blurb: 'Electron arrangement, octet rule, ionic and covalent bonds, naming, shape, polarity, the mole.', chapters: { frost4: '3', ball: '3, 4, 6' }, data: compounds },
-      { id: 'organic', title: '4. Introduction to Organic Compounds', blurb: 'Carbon skeletons, drawing structures, functional groups, isomers and why they matter in drugs.', chapters: { frost4: '4', ball: '12 to 15' }, data: organic },
+      { id: 'organic', title: '4. Introduction to Organic Compounds', blurb: 'Carbon skeletons, drawing structures, functional groups, isomers and chirality.', chapters: { frost4: '4', ball: '12 to 15' }, data: organic },
       { id: 'reactions', title: '5. Chemical Reactions', blurb: 'Balancing equations, reaction types, redox, body reactions (hydrolysis, condensation, hydrogenation), energy and rates.', chapters: { frost4: '5', ball: '5, 7' }, data: reactions },
       { id: 'stoich', title: 'Supplement: Stoichiometry and the Mole', blurb: 'Mole ratios, grams to grams, limiting reactant and percent yield, step by step.', chapters: { frost4: 'supplement', ball: '6' }, data: stoich },
       { id: 'carbs', title: '6. Carbohydrates', blurb: 'Monosaccharides, ring forms, disaccharides, polysaccharides, hydrolysis, blood types.', chapters: { frost4: '6', ball: '16' }, data: carbs },

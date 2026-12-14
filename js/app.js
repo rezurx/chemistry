@@ -5,8 +5,6 @@ import { renderWho } from './who.js';
 import * as speech from './speech.js';
 import { FIGURES } from '../content/figures.js';
 import { PRACTICAL, practicalEntries } from '../content/practice/practical.js';
-import { CASES } from '../content/practice/cases.js';
-import { TEAS_EXTRA } from '../content/practice/teas.js';
 import { GENERATORS, isCorrect, sig } from './problems.js';
 import { pickFresh, byStaleness, spreadFresh, makeUnseen } from './fresh.js';
 import { viewTools, viewTable, viewMolar, viewLookup } from './tools.js';
@@ -153,7 +151,7 @@ let studySecs = Number(sessionStorage.getItem('chem-study-secs') || 0);
 setInterval(() => {
   if (document.hidden || !store.getSettings().breaks) return;
   const h = location.hash;
-  if (!(h.startsWith('#/lesson') || h.startsWith('#/cards') || h.startsWith('#/review/cards') || h.startsWith('#/quiz/run') || h.startsWith('#/practical/run') || h.startsWith('#/case/') || h.startsWith('#/problems/'))) return;
+  if (!(h.startsWith('#/lesson') || h.startsWith('#/cards') || h.startsWith('#/review/cards') || h.startsWith('#/quiz/run') || h.startsWith('#/practical/run') || h.startsWith('#/problems/'))) return;
   studySecs += 15;
   sessionStorage.setItem('chem-study-secs', studySecs);
   if (studySecs >= BREAK_MIN * 60 && !document.querySelector('.break-card')) { studySecs = 0; sessionStorage.setItem('chem-study-secs', 0); showBreak(); }
@@ -199,8 +197,6 @@ const routes = [
   [/^#\/glossary\/([\w-]+)$/, viewGlossary],
   [/^#\/practical$/, viewPractical],
   [/^#\/practical\/run$/, viewPracticalRun],
-  [/^#\/cases$/, viewCases],
-  [/^#\/case\/([\w-]+)$/, viewCase],
   [/^#\/exams$/, viewExams],
   [/^#\/exam\/run$/, viewExamRun],
   [/^#\/problems$/, viewProblems],
@@ -230,7 +226,7 @@ function render() {
 
 function highlightTab(hash) {
   const tab = hash.startsWith('#/review') || hash.startsWith('#/cards') ? 'review'
-    : hash.startsWith('#/quiz') || hash.startsWith('#/practical') || hash.startsWith('#/case') || hash.startsWith('#/exam') || hash.startsWith('#/problems') || hash.startsWith('#/tools') ? 'quiz'
+    : hash.startsWith('#/quiz') || hash.startsWith('#/practical') || hash.startsWith('#/exam') || hash.startsWith('#/problems') || hash.startsWith('#/tools') ? 'quiz'
     : hash.startsWith('#/search') || hash.startsWith('#/glossary') ? 'search'
     : hash.startsWith('#/settings') || hash.startsWith('#/levels') ? 'settings' : 'home';
   $$('.tabbar a').forEach((a) => (a.dataset.tab === tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
@@ -294,7 +290,7 @@ function viewHome() {
 }
 
 const HOME_LINES = {
-  fresh: ['Future Nurse Megan here. Let\'s learn chemistry your way.', 'One lesson at a time. You\'ve got this.', 'Every nurse who ever hung an IV bag passed chemistry first.'],
+  fresh: ['Future Nurse Megan here. Let\'s learn chemistry your way.', 'One lesson at a time. You\'ve got this.', 'Chemistry is a skill. Every problem you work makes the next one easier.'],
   back: ['Welcome back! Pick up where you left off.', 'Back for more? You and this chemistry have great chemistry.', 'Future Nurse Megan is proud of you. Keep going!'],
 };
 
@@ -354,13 +350,12 @@ function sectionHTML(unit, lesson, sec) {
       ${fig && lvl >= 2 ? `<figure><div class="diagram">${fig.svg}</div><figcaption>${esc(fig.caption)}</figcaption></figure>` : ''}
       ${fig && lvl < 2 ? `<figure><div class="diagram">${fig.svg}</div><figcaption>A picture to help. Don't worry about all the labels yet.</figcaption></figure>` : ''}
       <div class="section-body">${sec.levels[lvl - 1]}</div>
-      ${sec.clinical && lvl >= 3 ? `<div class="box clinical"><h4>🩺 Nursing connection</h4>${sec.clinical}</div>` : ''}
       ${sec.remember ? `<div class="box meg-tip">${megImg('face', 'meg-face')}<div><h4>💡 Megan's memory trick</h4><p>${esc(sec.remember)}</p></div></div>` : ''}
       ${spicy ? `<div class="box"><h4>🌶️ Spicy mnemonic</h4><p>${esc(spicy)}</p></div>` : ''}
       ${(sec.practice || []).filter((g) => GENERATORS[g]).map((g) => `<a class="btn small" href="#/problems/${g}">🧮 Practice: ${esc(GENERATORS[g].title)}</a>`).join(' ')}
       <div class="section-tools">
         <button class="btn small" data-simpler="${sec.id}" ${lvl <= 1 ? 'disabled' : ''}>⬇ Explain simpler</button>
-        <button class="btn small" data-deeper="${sec.id}" ${lvl >= 5 ? 'disabled' : ''}>⬆ Go deeper</button>
+        <button class="btn small" data-deeper="${sec.id}" ${lvl >= LEVELS.length ? 'disabled' : ''}>⬆ Go deeper</button>
       </div>
     </section>`;
 }
@@ -369,7 +364,6 @@ function sectionSpeech(unit, sec) {
   const lvl = sectionLevel(sec);
   const s = store.getSettings();
   let html = `<h2>${sec.title}</h2>${sec.levels[lvl - 1]}`;
-  if (sec.clinical && lvl >= 3) html += `<p>Nursing connection.</p>${sec.clinical}`;
   if (sec.remember) html += `<p>Remember it. ${esc(sec.remember)}</p>`;
   if (s.spicy && unit.data.spicy && unit.data.spicy[sec.id]) html += `<p>Spicy mnemonic. ${esc(unit.data.spicy[sec.id])}</p>`;
   return { id: sec.id, label: sec.title, text: speech.htmlToSpeech(html) };
@@ -417,7 +411,7 @@ function viewLesson(unitId, lessonId) {
       const id = b.dataset.simpler || b.dataset.deeper;
       const sec = lesson.sections.find((s) => s.id === id);
       const lvl = sectionLevel(sec) + (b.dataset.simpler ? -1 : 1);
-      overrides[id] = Math.min(5, Math.max(1, lvl));
+      overrides[id] = Math.min(LEVELS.length, Math.max(1, lvl));
       rerenderSection(id);
     } else if (b.dataset.listen) {
       const sec = lesson.sections.find((s) => s.id === b.dataset.listen);
@@ -544,8 +538,6 @@ function quizPool() {
   if (kind === 'lesson') { const [u, l] = val.split('/'); qs = qs.filter((q) => q.unit.id === u && q.lesson === l); }
   const depth = store.getSettings().depth;
   if (quizSetup.mode === 'mine') qs = qs.filter((q) => q.level <= depth && q.level >= Math.max(1, depth - 2));
-  if (quizSetup.only === 'teas') qs = qs.filter((q) => q.tags.includes('teas'));
-  if (quizSetup.only === 'nclex') qs = qs.filter((q) => q.tags.includes('nclex'));
   if (quizSetup.only === 'missed') qs = qs.filter((q) => store.questionState(q.key)?.lastCorrect === false);
   return qs;
 }
@@ -569,8 +561,6 @@ function viewQuizSetup() {
       <div class="field"><label for="q-only">Question style</label>
         <select id="q-only">
           <option value="any" ${quizSetup.only === 'any' ? 'selected' : ''}>Any</option>
-          <option value="teas" ${quizSetup.only === 'teas' ? 'selected' : ''}>TEAS chemistry style</option>
-          <option value="nclex" ${quizSetup.only === 'nclex' ? 'selected' : ''}>Nursing / NCLEX style</option>
           <option value="missed" ${quizSetup.only === 'missed' ? 'selected' : ''}>Only ones I missed</option>
         </select></div>
       <div class="field"><label for="q-count">Number of questions</label>
@@ -609,7 +599,7 @@ function viewQuizRun() {
   main.innerHTML = `
     <p class="crumbs">Question ${quiz.i + 1} of ${quiz.qs.length} · Score ${quiz.score}</p>
     <div class="card">
-      <p class="q-tag muted">${q.type === 'sata' ? '<b>Select all that apply</b> · ' : ''}Level: ${levelName(q.level)}${q.tags.includes('nclex') ? ' · NCLEX style' : ''}${q.tags.includes('teas') ? ' · TEAS style' : ''}</p>
+      <p class="q-tag muted">${q.type === 'sata' ? '<b>Select all that apply</b> · ' : ''}Level: ${levelName(q.level)}</p>
       <p class="q-stem">${esc(q.stem)}</p>
       <ul class="choices">
         ${q.order.map((ci, k) => {
@@ -650,7 +640,7 @@ function viewQuizRun() {
 }
 
 const CHEERS = {
-  top: ['Look at you! Future Nurse Megan approves.', 'Crushed it! That is nursing-school material.', 'Wow. Brag to John about this one.'],
+  top: ['Look at you! Future Nurse Megan approves.', 'Crushed it! That is test-ready chemistry.', 'Wow. Brag to John about this one.'],
   good: ['Nice work! You are so close.', 'Solid score. A little review and it\'s yours.'],
   ok: ['Not bad! Every miss is a lesson.', 'You are on your way. Let\'s tighten it up.'],
   low: ['Hey, everyone starts somewhere. I believe in you.', 'Rough one? That\'s how learning feels. Try again soon.'],
@@ -679,14 +669,13 @@ function viewQuizResults() {
   };
 }
 
-// ---------- Practice hub: lab practical, case studies, mock exams ----------
+// ---------- Practice hub: math practice, mock exams, diagram drill, tools ----------
 function practiceLinksHTML() {
   return `<div class="grid practice-grid">
     <a class="card practice-card" href="#/problems"><span class="pc-icon">🧮</span><h3>Math practice</h3><p class="small muted">${Object.keys(GENERATORS).length} kinds of calculation, endless new numbers, every step shown.</p></a>
-    <a class="card practice-card" href="#/exams"><span class="pc-icon">⏱️</span><h3>Mock tests</h3><p class="small muted">Timed Test 1 to 4, the final, unit exams and TEAS chemistry.</p></a>
-    <a class="card practice-card" href="#/cases"><span class="pc-icon">🩺</span><h3>Clinical cases</h3><p class="small muted">Follow ${CASES.length} patients and see the chemistry at the bedside.</p></a>
+    <a class="card practice-card" href="#/exams"><span class="pc-icon">⏱️</span><h3>Mock tests</h3><p class="small muted">Timed Test 1 to 4, the final and unit exams.</p></a>
     <a class="card practice-card" href="#/practical"><span class="pc-icon">🔬</span><h3>Diagram drill</h3><p class="small muted">Name the numbered part on ${Object.keys(PRACTICAL).length} diagrams.</p></a>
-    <a class="card practice-card" href="#/tools"><span class="pc-icon">🧰</span><h3>Tools</h3><p class="small muted">Periodic table, molar mass calculator and drug lookup.</p></a>
+    <a class="card practice-card" href="#/tools"><span class="pc-icon">🧰</span><h3>Tools</h3><p class="small muted">Periodic table, molar mass calculator and molecule lookup.</p></a>
   </div>`;
 }
 
@@ -885,75 +874,6 @@ function viewPracticalResults() {
   if ($('#l-missed')) $('#l-missed').onclick = () => { lab = { items: missed.map((m) => ({ ...m, choices: null })), i: 0, score: 0, results: [], checked: false, picked: null, typed: '', mode: prevMode }; render(); };
 }
 
-// ---------- Case studies ----------
-let caseRun = null;
-function viewCases() {
-  main.innerHTML = `
-    <p class="crumbs"><a href="#/quiz">Quiz</a> / Clinical cases</p>
-    <h1>🩺 Clinical cases</h1>
-    <p class="muted">Each patient shows the chemistry from several chapters at work in a real nursing situation. Take them in any order.</p>
-    <div class="grid">${CASES.map((c) => {
-      const done = store.lessonState(`case/${c.id}`).completed;
-      const units = c.units.map((id) => findUnit(id)).filter(Boolean);
-      return `<a class="card unit-card" href="#/case/${c.id}"><h3>${esc(c.title)}</h3>
-        <p class="small muted">${esc(c.intro.split('. ')[0])}.</p>
-        ${done ? '<span class="pill ready">Done</span> ' : ''}<span class="small muted">${units.map((u) => esc(u.title)).join(' · ')}</span></a>`;
-    }).join('')}</div>`;
-}
-
-function viewCase(id) {
-  const c = CASES.find((x) => x.id === id);
-  if (!c) { main.innerHTML = '<h1>Case not found</h1><p><a href="#/cases">All cases</a></p>'; return; }
-  if (!caseRun || caseRun.id !== id) caseRun = { id, step: 0, picked: null, checked: false, score: 0, orders: c.steps.map((s) => shuffle(s.choices.map((_, i) => i))) };
-  const r = caseRun;
-  const finished = r.step >= c.steps.length;
-  const shown = c.steps.slice(0, Math.min(r.step + 1, c.steps.length));
-  const letters = 'ABCDEFG';
-  main.innerHTML = `
-    <p class="crumbs"><a href="#/cases">Case studies</a> / ${esc(c.title)}</p>
-    <h1>${esc(c.title)}</h1>
-    <div class="card case-intro"><p>${esc(c.intro)}</p>
-      <p class="small muted">Systems: ${c.units.map((u) => findUnit(u)).filter(Boolean).map((u) => `<a href="#/unit/${u.id}">${esc(u.title)}</a>`).join(' · ')}</p></div>
-    ${shown.map((s, i) => {
-      const current = i === r.step && !finished;
-      return `<div class="card case-step ${current ? 'current' : ''}">
-        <p class="small muted">Step ${i + 1} of ${c.steps.length}</p>
-        <p class="case-info">${esc(s.info)}</p>
-        <p class="q-stem">${esc(s.stem)}</p>
-        ${current ? `<ul class="choices">${r.orders[i].map((ci, k) => {
-            let cls = '';
-            if (r.checked) cls = ci === s.answer ? 'correct' : ci === r.picked ? 'wrong' : '';
-            return `<li><button class="choice ${cls}" data-ci="${ci}" aria-pressed="${r.picked === ci}" ${r.checked ? 'disabled' : ''}><span class="key">${letters[k]}</span><span>${esc(s.choices[ci])}</span></button></li>`;
-          }).join('')}</ul>
-          ${r.checked ? `<p class="${r.picked === s.answer ? 'result-good' : 'result-bad'}">${r.picked === s.answer ? '✔︎ Correct' : '✘ Not quite'}</p><div class="explain">${esc(s.explain)}</div>` : ''}
-          <div class="row" style="margin-top:12px">${r.checked
-            ? `<button class="btn primary" id="c-next">${i + 1 < c.steps.length ? 'Continue the case' : 'Finish the case'}</button>`
-            : `<button class="btn primary" id="c-check" ${r.picked == null ? 'disabled' : ''}>Check answer</button>`}
-            <button class="btn small" id="c-read">🔊 Read</button></div>`
-        : `<p class="result-good small">Answer: ${esc(s.choices[s.answer])}</p><details><summary class="small">Why</summary><div class="explain">${esc(s.explain)}</div></details>`}
-      </div>`;
-    }).join('')}
-    ${finished ? `<div class="card meg-row">${megImg('portrait', 'meg-cheer', 'Megan')}<div>
-        <h3>Case closed: ${r.score} of ${c.steps.length} right</h3>
-        <p><b>Megan's clinical pearls</b></p><ul>${c.takeaways.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div></div>
-      <div class="row"><a class="btn primary" href="#/cases">More cases</a><button class="btn" id="c-redo">Redo this case</button></div>
-      <p class="small muted">Teaching case written for this app. Real care follows your instructors, current guidelines and facility policy.</p>` : ''}`;
-  const s = c.steps[r.step];
-  $$('.case-step.current .choice').forEach((b) => (b.onclick = () => { r.picked = Number(b.dataset.ci); viewCase(id); }));
-  if ($('#c-check')) $('#c-check').onclick = () => { r.checked = true; if (r.picked === s.answer) r.score++; viewCase(id); };
-  if ($('#c-next')) $('#c-next').onclick = () => {
-    r.step++; r.picked = null; r.checked = false;
-    if (r.step >= c.steps.length) { store.markLesson(`case/${c.id}`, 'opened'); store.markLesson(`case/${c.id}`, 'completed'); store.recordQuiz(`case:${c.id}`, r.score, c.steps.length); }
-    viewCase(id);
-    const cur = $('.case-step.current') || $('.meg-row:last-of-type');
-    if (cur) cur.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  };
-  if ($('#c-redo')) $('#c-redo').onclick = () => { caseRun = null; viewCase(id); window.scrollTo(0, 0); };
-  if ($('#c-read')) $('#c-read').onclick = () => speech.speak([{ id: 'c', label: 'Case', text: speech.tidy(r.checked ? s.explain : `${r.step === 0 ? c.intro + ' ' : ''}${s.info} ${s.stem} ${r.orders[r.step].map((ci, k) => `${letters[k]}. ${s.choices[ci]}.`).join(' ')}`) }]);
-}
-
-// ---------- Mock exams ----------
-const TEAS_LABEL = { chem: 'Chemistry', sci: 'Scientific reasoning' };
 function examBlueprints() {
   const list = TESTS.map((t) => {
     const us = t.units.map(findUnit).filter((u) => u?.data);
@@ -961,22 +881,15 @@ function examBlueprints() {
   });
   const us = readyUnits();
   list.push({ id: 'final', group: 'CHEM 1030', title: 'Comprehensive final', desc: `All ${us.length} units`, units: us.map((u) => u.id), n: 80, mins: 110 });
-  list.push({ id: 'teas', group: 'TEAS', title: 'TEAS chemistry and reasoning', desc: '30 questions in 36 minutes: the chemistry and scientific reasoning parts of the TEAS science section', teas: true, n: 30, mins: 36 });
   return list;
 }
 
 
 function buildExam(bp) {
-  const examLevel = (q) => q.level >= 2 && q.level <= 4;
-  let qs;
-  if (bp.teas) {
-    const chem = byStaleness(everyQuestion().filter((q) => q.tags.includes('teas') && q.level <= 3 && q.type !== 'sata'), seenState).slice(0, 12).map((q) => ({ ...q, section: 'chem' }));
-    const extra = (t, n) => byStaleness(TEAS_EXTRA.filter((q) => q.topic === t).map((q) => ({ ...q, key: `teas/${q.id}`, type: 'mc', tags: ['teas'], section: t })), seenState).slice(0, n);
-    qs = shuffle([...chem, ...extra('chem', 9), ...extra('sci', 9)]);
-  } else {
-    const groups = bp.units.map((id) => unitQuestions(findUnit(id)).filter(examLevel).map((q) => ({ ...q, section: id })));
-    qs = shuffle(spreadFresh(groups, bp.n, seenState));
-  }
+  // Mock tests stay at the textbook's level: High school and College questions, no Expert extras.
+  const examLevel = (q) => q.level >= 2 && q.level <= 3;
+  const groups = bp.units.map((id) => unitQuestions(findUnit(id)).filter(examLevel).map((q) => ({ ...q, section: id })));
+  const qs = shuffle(spreadFresh(groups, bp.n, seenState));
   return { bp, qs: qs.map((q) => ({ ...q, order: shuffle(q.choices.map((_, i) => i)) })), ans: qs.map(() => new Set()), flags: new Set(), i: 0, endAt: Date.now() + bp.mins * 60000, done: false };
 }
 
@@ -989,13 +902,13 @@ function viewExams() {
     <h1>⏱️ Mock tests</h1>
     <div class="card meg-row">${megImg('coffee', 'meg-coffee-sm', 'Megan in her lab coat')}<div><p><b>Exam mode:</b> a timer runs, there is no feedback until you submit, and you can flag questions to come back to. Find a quiet spot, grab your coffee, and treat it like the real thing.</p></div></div>
     ${exam && !exam.done ? `<div class="card"><h3>Exam in progress: ${esc(exam.bp.title)}</h3><a class="btn primary" href="#/exam/run">Resume</a></div>` : ''}
-    ${['CHEM 1030', 'TEAS'].map((g) => `<h2>${g === 'TEAS' ? 'TEAS (nursing entrance test)' : `${g} lecture tests`}</h2><div class="grid">${bps.filter((b) => b.group === g).map((b) => `
+    ${['CHEM 1030'].map((g) => `<h2>${g} lecture tests</h2><div class="grid">${bps.filter((b) => b.group === g).map((b) => `
       <div class="card"><h3>${esc(b.title)}</h3><p class="small muted">${esc(b.desc)}</p><p class="small">${b.n} questions · ${b.mins} minutes</p><button class="btn primary" data-exam="${b.id}">Start</button></div>`).join('')}</div>`).join('')}
     <h2>Unit exams</h2>
     <div class="card"><div class="field"><label for="x-unit">Unit</label><select id="x-unit">${readyUnits().map((u) => `<option value="${u.id}">${esc(u.title)}</option>`).join('')}</select></div>
       <p class="small muted">50 questions (or every question if the unit has fewer) · 60 minutes</p><button class="btn primary" id="x-unit-go">Start unit exam</button></div>
     ${hist.length ? `<div class="card"><h3>Recent exams</h3>${hist.map((h) => `<p class="small">${new Date(h.at).toLocaleDateString()} · ${esc(h.scope.slice(5))}: <b>${h.score}/${h.total}</b> (${pct(h.score / h.total)}%)</p>`).join('')}</div>` : ''}
-    <p class="small muted">Test groupings follow your instructor's exam study guides; check eLearn for any changes. Remember your real tests need every calculation shown on paper, so work the math questions out by hand with a TI-30 style calculator. TEAS questions are written for this app, not official ATI items; the A&amp;P Tutor has the full TEAS science mock.</p>`;
+    <p class="small muted">Test groupings follow your instructor's exam study guides; check eLearn for any changes. Remember your real tests need every calculation shown on paper, so work the math questions out by hand with a TI-30 style calculator.</p>`;
   const start = (bp) => {
     exam = buildExam(bp);
     location.hash = '#/exam/run';
@@ -1084,14 +997,14 @@ function viewExamResults() {
   const total = exam.qs.length, p = pct(exam.score / total);
   const secs = {};
   exam.qs.forEach((q, i) => { const s = (secs[q.section] ||= { right: 0, total: 0 }); s.total++; if (exam.correct[i]) s.right++; });
-  const secName = (k) => TEAS_LABEL[k] || findUnit(k)?.title || k;
+  const secName = (k) => findUnit(k)?.title || k;
   const grade = p >= 90 ? 'A' : p >= 80 ? 'B' : p >= 70 ? 'C' : p >= 60 ? 'D' : 'F';
   const missed = exam.qs.map((q, i) => ({ q, i })).filter(({ i }) => !exam.correct[i]);
   main.innerHTML = `
     <h1>${esc(exam.bp.title)}: ${exam.score} / ${total} (${p}%)</h1>
     <div class="card meg-row">${megImg(p >= 90 ? 'wave' : p >= 70 ? 'portrait' : 'face', 'meg-cheer', 'Megan')}<div>
       <p><b>${esc(pick(p >= 90 ? CHEERS.top : p >= 75 ? CHEERS.good : p >= 60 ? CHEERS.ok : CHEERS.low))}</b></p>
-      <p>${exam.bp.teas ? 'TEAS scores are reported differently from class grades, and nursing programs set their own cutoffs. Use the section bars below to see where to focus.' : `That would be about a <b>${grade}</b> on the CHEM 1030 scale (90/80/70/60). Nursing programs usually need a C or better.`} Time used: ${fmtTime(exam.usedMs)}.</p></div></div>
+      <p>That would be about a <b>${grade}</b> on the CHEM 1030 scale (90/80/70/60). Time used: ${fmtTime(exam.usedMs)}.</p></div></div>
     <div class="card"><h3>By section</h3>${Object.entries(secs).map(([k, s]) => `<p><b>${esc(secName(k))}</b>: ${s.right}/${s.total} (${pct(s.right / s.total)}%)<div class="meter"><i style="width:${pct(s.right / s.total)}%"></i></div></p>`).join('')}</div>
     <div class="row"><a class="btn primary" href="#/exams">Back to exams</a></div>
     ${missed.length ? `<h2>Review what you missed (${missed.length})</h2>${missed.map(({ q, i }) => `<div class="card"><p class="small muted">Question ${i + 1} · ${esc(secName(q.section))}${exam.ans[i].size ? '' : ' · left blank'}</p><p class="q-stem">${esc(q.stem)}</p>
@@ -1220,9 +1133,9 @@ function viewGlossary(unitId) {
 // ---------- Levels ----------
 function viewLevels() {
   main.innerHTML = `<h1>Depth levels</h1>
-    <p>Every lesson is written five times, once for each level. Use the slider at the top, or the "Explain simpler" and "Go deeper" buttons on any section.</p>
+    <p>Every lesson is written four times, once for each level. Use the slider at the top, or the "Explain simpler" and "Go deeper" buttons on any section.</p>
     <ul class="levels-legend">${LEVELS.map((l) => `<li><b>${l.n}. ${l.name}</b>: ${l.desc}</li>`).join('')}</ul>
-    <p class="muted small">Tip: when something doesn't click, drop down a level, read it, then come back up. For CHEM 1030 tests, make sure you can handle the <b>College</b> level. The <b>Nursing</b> level is what nursing school will build on.</p>`;
+    <p class="muted small">Tip: when something doesn't click, drop down a level, read it, then come back up. For CHEM 1030 tests, make sure you can handle the <b>College</b> level, which matches your textbook. <b>Expert</b> is optional extra depth and is not on your tests.</p>`;
 }
 
 // ---------- Settings / progress ----------
@@ -1268,7 +1181,7 @@ function viewSettings() {
       <button class="btn" id="s-reset">Reset progress</button></div>
     </div>
     <div class="card small muted"><h3>About</h3>
-      <p>Built for CHEM 1030 at Volunteer State Community College. Units follow the course syllabus and the chapter order of Frost &amp; Deal, <i>General, Organic, and Biological Chemistry</i>, 4th ed. Lesson text, questions, problems and diagrams were written for this app; nothing is copied from the textbook. Clinical content is for study only; always follow your instructors, current guidelines and facility policy.</p>
+      <p>Built for CHEM 1030 at Volunteer State Community College. Units follow the course syllabus and the chapter order of Frost &amp; Deal, <i>General, Organic, and Biological Chemistry</i>, 4th ed. Lesson text, questions, problems and diagrams were written for this app; nothing is copied from the textbook.</p>
       <p>Install it: in Safari tap Share, then "Add to Home Screen". In Chrome or Edge use "Install app" in the menu.</p></div>`;
   $('#s-theme').onchange = (e) => { store.setSetting('theme', e.target.value); applySettings(); };
   $('#s-font').onchange = (e) => { store.setSetting('fontScale', Number(e.target.value)); applySettings(); };

@@ -1,8 +1,8 @@
-// Tools: interactive periodic table, molar mass calculator, and an online drug/molecule lookup.
+// Tools: interactive periodic table, molar mass calculator, and an online molecule lookup.
 // The table and calculator work offline. The lookup uses PubChem's free public API (NIH, no key):
 // only the name she types is sent, nothing else.
 
-import { ELEMENTS, BY_SYMBOL, CATEGORY_NAMES, NOTES, electronConfig, valenceElectrons, molarMass } from '../content/elements.js';
+import { ELEMENTS, BY_SYMBOL, CATEGORY_NAMES, electronConfig, valenceElectrons, molarMass } from '../content/elements.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -13,9 +13,9 @@ export function viewTools(main) {
     <p class="crumbs"><a href="#/quiz">Practice</a> / Tools</p>
     <h1>🧰 Tools</h1>
     <div class="grid practice-grid">
-      <a class="card practice-card" href="#/tools/table"><span class="pc-icon">🧱</span><h3>Periodic table</h3><p class="small muted">Tap any element for its mass, electrons, family and why nurses care.</p></a>
+      <a class="card practice-card" href="#/tools/table"><span class="pc-icon">🧱</span><h3>Periodic table</h3><p class="small muted">Tap any element for its mass, electrons, family and the ion it tends to form.</p></a>
       <a class="card practice-card" href="#/tools/molar"><span class="pc-icon">⚖️</span><h3>Molar mass calculator</h3><p class="small muted">Type a formula and see every step, so you can check your homework.</p></a>
-      <a class="card practice-card" href="#/tools/lookup"><span class="pc-icon">💊</span><h3>Drug and molecule lookup</h3><p class="small muted">Look up any drug or chemical in PubChem: formula, structure, molar mass. Needs internet.</p></a>
+      <a class="card practice-card" href="#/tools/lookup"><span class="pc-icon">🔎</span><h3>Molecule lookup</h3><p class="small muted">Look up any chemical in PubChem: formula, structure, molar mass. Needs internet.</p></a>
     </div>
     <p class="small muted">Your tests allow only a scientific calculator (TI-30Xa or TI-30X IIS) and a printed periodic table, so use these tools to check work, not to replace it.</p>`;
 }
@@ -58,7 +58,6 @@ export function viewTable(main, selected) {
         ${e.z <= 88 ? `<tr><th>Electron arrangement</th><td class="formula">${esc(electronConfig(e.z))}</td></tr>` : ''}
         ${ve != null ? `<tr><th>Valence electrons</th><td>${ve}${e.group <= 2 && e.z > 2 ? `: tends to lose ${ve} and form a ${ve}+ ion` : e.group >= 15 && e.group <= 17 ? `: tends to gain ${8 - ve} and form a ${8 - ve}- ion` : e.group === 18 ? ': full shell, very unreactive' : ''}</td></tr>` : ''}
       </table>
-      ${NOTES[e.symbol] ? `<div class="box clinical"><h4>🩺 Why nurses care</h4><p>${esc(NOTES[e.symbol])}</p></div>` : ''}
     </div>`;
     $('#el-info').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   };
@@ -106,11 +105,11 @@ const PUG = 'https://pubchem.ncbi.nlm.nih.gov/rest/pug';
 export function viewLookup(main) {
   main.innerHTML = `
     <p class="crumbs"><a href="#/tools">Tools</a> / Lookup</p>
-    <h1>💊 Drug and molecule lookup</h1>
+    <h1>🔎 Molecule lookup</h1>
     <div class="card">
-      <form id="lk-form" class="answer-row"><input id="lk-in" type="search" placeholder="e.g. acetaminophen, glucose, cholesterol" autocomplete="off" aria-label="Drug or chemical name">
+      <form id="lk-form" class="answer-row"><input id="lk-in" type="search" placeholder="e.g. glucose, ethanol, cholesterol" autocomplete="off" aria-label="Chemical name">
         <button class="btn primary" type="submit">Look up</button></form>
-      <div class="row" style="margin-top:.5rem">${['aspirin', 'ibuprofen', 'glucose', 'cholesterol', 'epinephrine', 'albuterol', 'caffeine', 'warfarin'].map((x) => `<button class="btn small" data-q="${x}">${x}</button>`).join('')}</div>
+      <div class="row" style="margin-top:.5rem">${['glucose', 'ethanol', 'acetic acid', 'cholesterol', 'sucrose', 'glycine', 'caffeine', 'aspirin'].map((x) => `<button class="btn small" data-q="${x}">${x}</button>`).join('')}</div>
       <p class="small muted">Data from PubChem, the free chemistry database of the US National Institutes of Health. Needs an internet connection. Only the name you type is sent.</p>
     </div>
     <div id="lk-out" aria-live="polite"></div>`;
@@ -131,7 +130,7 @@ export function viewLookup(main) {
         if (d.ok) desc = ((await d.json()).InformationList?.Information || []).map((i) => i.Description).find(Boolean) || '';
       } catch { /* description is optional */ }
       const logp = p.XLogP;
-      const sol = logp == null ? '' : logp < 0 ? 'water-loving (hydrophilic): dissolves well in blood plasma, usually leaves through the kidneys' : logp < 3 ? 'balanced: some water solubility and some fat solubility, the sweet spot for many oral drugs' : 'fat-loving (lipophilic): crosses membranes easily, can build up in fat tissue';
+      const sol = logp == null ? '' : logp < 0 ? 'water-loving (hydrophilic): dissolves well in water, a polar solvent' : logp < 3 ? 'balanced: some solubility in water and some in nonpolar solvents' : 'fat-loving (lipophilic): dissolves better in nonpolar solvents such as oils than in water';
       out.innerHTML = `<div class="card">
         <h2>${esc(name[0].toUpperCase() + name.slice(1))}</h2>
         <img src="${PUG}/compound/cid/${p.CID}/PNG?image_size=300x300" alt="2D structure of ${esc(name)}" width="300" height="300" style="background:#fff;border-radius:10px;max-width:100%;height:auto">
@@ -145,7 +144,6 @@ export function viewLookup(main) {
         </table>
         ${desc ? `<p class="small">${esc(desc)}</p>` : ''}
         <p class="small"><a href="https://pubchem.ncbi.nlm.nih.gov/compound/${p.CID}" target="_blank" rel="noopener">Open in PubChem</a> · Try it in the <a href="#/tools/molar" data-mm="${esc(p.MolecularFormula)}">molar mass calculator</a></p>
-        <p class="small muted">Chemistry facts only. For doses, uses and side effects, use a nursing drug reference.</p>
       </div>`;
     } catch (err) {
       out.innerHTML = `<p class="result-bad">${navigator.onLine === false ? 'You are offline. The lookup needs internet; everything else in the app works offline.' : esc(err.message || 'Lookup failed.')}</p>`;

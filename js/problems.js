@@ -117,7 +117,7 @@ export const GENERATORS = {
       if (kind === 'FtoC') {
         const F = step(96, 106, 0.2);
         const C = (F - 32) / 1.8;
-        return { q: `A patient's temperature is <b>${F.toFixed(1)} °F</b>. What is it in °C?`, answer: C, unit: '°C', steps: [`°C = (°F − 32) / 1.8`, `°C = (${F.toFixed(1)} − 32) / 1.8 = ${(F - 32).toFixed(1)} / 1.8 = <b>${C.toFixed(1)} °C</b>`, `Sense check: normal body temperature is about 37 °C (98.6 °F).`] };
+        return { q: `A person's temperature is <b>${F.toFixed(1)} °F</b>. What is it in °C?`, answer: C, unit: '°C', steps: [`°C = (°F − 32) / 1.8`, `°C = (${F.toFixed(1)} − 32) / 1.8 = ${(F - 32).toFixed(1)} / 1.8 = <b>${C.toFixed(1)} °C</b>`, `Sense check: normal body temperature is about 37 °C (98.6 °F).`] };
       }
       if (kind === 'CtoF') {
         const C = step(35, 41, 0.1);
@@ -145,69 +145,6 @@ export const GENERATORS = {
       return { q: `What volume of ${name} (density ${d} g/mL) has a mass of ${f(m, 3)} g?`, answer: V, unit: 'mL', steps: ['Rearrange: volume = mass / density', `V = ${f(m, 3)} g × ${frac('1 mL', `${d} g`)} = <b>${f(V, 3)} mL</b>`, 'Flip the density so grams cancel.'] };
     },
   },
-  'weight-dose': {
-    title: 'Weight-based dosing (mg/kg)', unit: 'measurement', lesson: 'health',
-    make() {
-      const drugs = [['amoxicillin', 25], ['acetaminophen', 15], ['ibuprofen', 10], ['gentamicin', 2.5], ['ceftriaxone', 50], ['vancomycin', 15]];
-      const [drug, dose] = pick(drugs);
-      const lb = step(22, 220, 1);
-      const kg = lb / 2.2;
-      const mg = kg * dose;
-      return {
-        q: `The order is <b>${drug} ${dose} mg/kg</b>. The patient weighs <b>${lb} lb</b>. How many mg is one dose?`,
-        answer: mg, unit: 'mg',
-        steps: [
-          `Convert pounds to kilograms (1 kg = 2.2 lb): ${lb} lb × ${frac('1 kg', '2.2 lb')} = ${kg.toFixed(1)} kg`,
-          `Multiply by the dose per kg: ${kg.toFixed(1)} kg × ${frac(`${dose} mg`, '1 kg')} = <b>${f(mg, 3)} mg</b>`,
-          'In one chain: lb → kg → mg. Always check the result against the safe dose range in a drug reference before giving it.',
-        ],
-      };
-    },
-  },
-  'dose-volume': {
-    title: 'Dose to give (desired over have)', unit: 'measurement', lesson: 'health',
-    make() {
-      const meds = [['morphine', 'mg', 4, 10, 1], ['heparin', 'units', 5000, 10000, 1], ['furosemide', 'mg', 20, 40, 4], ['amoxicillin suspension', 'mg', 250, 125, 5], ['ondansetron', 'mg', 4, 2, 1], ['enoxaparin', 'mg', 40, 100, 1], ['acetaminophen liquid', 'mg', 480, 160, 5], ['digoxin', 'mcg', 125, 250, 1],
-        ['promethazine', 'mg', 25, 25, 1], ['metoclopramide', 'mg', 10, 5, 1], ['diphenhydramine', 'mg', 25, 50, 1], ['cephalexin suspension', 'mg', 250, 250, 5],
-        ['phenytoin suspension', 'mg', 100, 125, 5], ['hydromorphone', 'mg', 1, 2, 1], ['lorazepam', 'mg', 1, 2, 1], ['famotidine', 'mg', 20, 10, 1], ['ibuprofen suspension', 'mg', 200, 100, 5]];
-      const [drug, u, base, have, per] = pick(meds);
-      const want = base * pick([0.25, 0.5, 0.75, 1, 1, 1.25, 1.5, 2]);
-      const ml = (want / have) * per;
-      return {
-        q: `The order is <b>${drug} ${want} ${u}</b>. On hand: <b>${have} ${u} per ${per} mL</b>. How many mL do you give?`,
-        answer: ml, unit: 'mL',
-        steps: [
-          `Formula: (Desired / Have) × Quantity, or dimensional analysis.`,
-          `${want} ${u} × ${frac(`${per} mL`, `${have} ${u}`)} = <b>${f(ml, 3)} mL</b>`,
-          `Sense check: you want ${want / have > 1 ? 'more' : want / have < 1 ? 'less' : 'exactly the same amount'} than one ${per} mL dose unit, so the answer should be ${want / have > 1 ? 'more than' : want / have < 1 ? 'less than' : 'equal to'} ${per} mL.`,
-        ],
-      };
-    },
-  },
-  'iv-rate': {
-    title: 'IV flow rates (mL/h and gtt/min)', unit: 'measurement', lesson: 'health',
-    make() {
-      const vol = pick([250, 500, 1000, 100, 50]);
-      const hrs = vol <= 100 ? pick([0.5, 1]) : pick([2, 4, 6, 8, 10, 12]);
-      if (Math.random() < 0.5) {
-        const rate = vol / hrs;
-        return { q: `Infuse <b>${vol} mL</b> over <b>${hrs} hour${hrs === 1 ? '' : 's'}</b> on an IV pump. What rate do you set in mL/h?`, answer: rate, unit: 'mL/h', steps: ['mL/h = total volume / total hours', `${vol} mL / ${hrs} h = <b>${f(rate, 3)} mL/h</b>`, 'Pumps are usually set to whole numbers or tenths, depending on the pump.'] };
-      }
-      const df = pick([10, 15, 20, 60]);
-      const gtt = (vol * df) / (hrs * 60);
-      return {
-        q: `Infuse <b>${vol} mL</b> over <b>${hrs} h</b> by gravity. The tubing drop factor is <b>${df} gtt/mL</b>. How many drops per minute?`,
-        answer: gtt, unit: 'gtt/min', tol: 0.03,
-        steps: [
-          'gtt/min = (volume in mL × drop factor) / time in minutes',
-          `Time: ${hrs} h × 60 min/h = ${hrs * 60} min`,
-          `(${vol} mL × ${df} gtt/mL) / ${hrs * 60} min = ${vol * df} / ${hrs * 60} = <b>${f(gtt, 3)} gtt/min</b> (round to ${Math.round(gtt)}, since you can't count part of a drop)`,
-        ],
-      };
-    },
-  },
-
-  // ===== Unit 2: atoms =====
   'particles': {
     title: 'Protons, neutrons and electrons', unit: 'atoms', lesson: 'atom', tol: 0,
     make() {
@@ -260,7 +197,7 @@ export const GENERATORS = {
       const start = pick([80, 100, 120, 160, 200, 240, 400, 500, 640]);
       const left = start / 2 ** n;
       if (Math.random() < 0.6) {
-        return { q: `A patient receives <b>${start} mg</b> of ${name} (half-life ${t} ${u}). How much is left after <b>${f(n * t, 3)} ${u}</b>?`, answer: left, unit: 'mg', steps: [`Number of half-lives: ${f(n * t, 3)} ${u} / ${t} ${u} = ${n}`, `Halve it ${n} time${n > 1 ? 's' : ''}: ${[start, ...Array.from({ length: n }, (_, i) => start / 2 ** (i + 1))].map((x) => f(x, 3)).join(' → ')} mg`, `Or use amount left = start × (1/2)<sup>n</sup> = ${start} × (1/2)<sup>${n}</sup> = <b>${f(left, 3)} mg</b>`] };
+        return { q: `A sample contains <b>${start} mg</b> of ${name} (half-life ${t} ${u}). How much is left after <b>${f(n * t, 3)} ${u}</b>?`, answer: left, unit: 'mg', steps: [`Number of half-lives: ${f(n * t, 3)} ${u} / ${t} ${u} = ${n}`, `Halve it ${n} time${n > 1 ? 's' : ''}: ${[start, ...Array.from({ length: n }, (_, i) => start / 2 ** (i + 1))].map((x) => f(x, 3)).join(' → ')} mg`, `Or use amount left = start × (1/2)<sup>n</sup> = ${start} × (1/2)<sup>${n}</sup> = <b>${f(left, 3)} mg</b>`] };
       }
       return { q: `A ${start} mg sample of ${name} decays to ${f(left, 3)} mg. Its half-life is ${t} ${u}. How much time passed?`, answer: n * t, unit: u, steps: [`Find how many halvings: ${start} → ${f(left, 3)} is ${start} / ${f(left, 3)} = ${2 ** n} = 2<sup>${n}</sup>, so ${n} half-lives.`, `Time = ${n} × ${t} ${u} = <b>${f(n * t, 3)} ${u}</b>`] };
     },
@@ -460,7 +397,7 @@ export const GENERATORS = {
     },
   },
   'percent-conc': {
-    title: 'Percent concentration in IV fluids', unit: 'solutions', lesson: 'concentration',
+    title: 'Percent (m/v) concentration of common solutions', unit: 'solutions', lesson: 'concentration',
     make() {
       const fluids = [['D5W (5% dextrose)', 5, 'dextrose'], ['0.9% NaCl (normal saline)', 0.9, 'NaCl'], ['0.45% NaCl (half normal saline)', 0.45, 'NaCl'], ['D10W (10% dextrose)', 10, 'dextrose'], ['3% NaCl (hypertonic saline)', 3, 'NaCl'], ['D50 (50% dextrose)', 50, 'dextrose']];
       const [name, p, solute] = pick(fluids);
@@ -555,7 +492,7 @@ export const GENERATORS = {
       if (Math.random() < 0.5) {
         const hco3 = randInt(10, 40), pco2 = randInt(20, 70);
         const ph = 6.1 + Math.log10(hco3 / (0.03 * pco2));
-        return { q: `A patient's blood has <b>HCO<sub>3</sub><sup>−</sup> = ${hco3} mEq/L</b> and <b>PaCO<sub>2</sub> = ${pco2} mmHg</b>. Use pH = 6.1 + log([HCO<sub>3</sub><sup>−</sup>] / (0.03 × PaCO<sub>2</sub>)). What is the pH?`, answer: ph, unit: '', tol: 0.003, steps: ['The bicarbonate buffer: pK<sub>a</sub> = 6.1, and dissolved CO<sub>2</sub> = 0.03 × PaCO<sub>2</sub>', `0.03 × ${pco2} = ${(0.03 * pco2).toFixed(2)} mmol/L`, `pH = 6.1 + log(${hco3} / ${(0.03 * pco2).toFixed(2)}) = 6.1 + log(${(hco3 / (0.03 * pco2)).toFixed(2)}) = <b>${ph.toFixed(2)}</b>`, `Normal is 7.35 to 7.45 (ratio about 20:1). This is ${ph < 7.35 ? 'acidemia' : ph > 7.45 ? 'alkalemia' : 'in the normal range'}.`] };
+        return { q: `A blood sample has <b>HCO<sub>3</sub><sup>−</sup> = ${hco3} mEq/L</b> and <b>PaCO<sub>2</sub> = ${pco2} mmHg</b>. Use pH = 6.1 + log([HCO<sub>3</sub><sup>−</sup>] / (0.03 × PaCO<sub>2</sub>)). What is the pH?`, answer: ph, unit: '', tol: 0.003, steps: ['The bicarbonate buffer: pK<sub>a</sub> = 6.1, and dissolved CO<sub>2</sub> = 0.03 × PaCO<sub>2</sub>', `0.03 × ${pco2} = ${(0.03 * pco2).toFixed(2)} mmol/L`, `pH = 6.1 + log(${hco3} / ${(0.03 * pco2).toFixed(2)}) = 6.1 + log(${(hco3 / (0.03 * pco2)).toFixed(2)}) = <b>${ph.toFixed(2)}</b>`, `Normal is 7.35 to 7.45 (ratio about 20:1). This is ${ph < 7.35 ? 'acidemia' : ph > 7.45 ? 'alkalemia' : 'in the normal range'}.`] };
       }
       const acids = [['acetic acid / acetate', 4.76], ['dihydrogen phosphate / hydrogen phosphate', 7.21], ['ammonium / ammonia', 9.25], ['lactic acid / lactate', 3.86]];
       const [pair, pka] = pick(acids);
@@ -704,7 +641,7 @@ Object.assign(GENERATORS, {
         ['lb', 'g', 454, '1 lb = 454 g', step(0.2, 10, 0.1)], ['qt', 'mL', 946, '1 qt = 946 mL', step(0.5, 6, 0.5)],
         ['L', 'qt', 1.06, '1 L = 1.06 qt', step(0.5, 5, 0.1)], ['gal', 'L', 3.785, '1 gal = 4 qt and 1 L = 1.06 qt (so 1 gal = 3.785 L)', step(0.5, 5, 0.5)],
         ['m', 'in', 39.4, '1 m = 39.4 in', step(0.5, 3, 0.1)], ['oz', 'g', 28.35, '1 lb = 16 oz and 1 lb = 454 g (so 1 oz = 28.35 g)', step(1, 16, 1)],
-        ['ft', 'm', 12 * 2.54 / 100, '1 ft = 12 in and 1 in = 2.54 cm', step(1, 20, 0.5)], ['tsp', 'mL', 5, '1 tsp = 5 mL (medication measure)', step(0.5, 4, 0.5)],
+        ['ft', 'm', 12 * 2.54 / 100, '1 ft = 12 in and 1 in = 2.54 cm', step(1, 20, 0.5)], ['tsp', 'mL', 5, '1 tsp = 5 mL', step(0.5, 4, 0.5)],
       ];
       const [from, to, k, fact, v] = pick(sets);
       const ans = v * k;
