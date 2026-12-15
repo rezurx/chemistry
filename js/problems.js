@@ -126,10 +126,10 @@ export const GENERATORS = {
       }
       if (kind === 'CtoK') {
         const C = randInt(-40, 100);
-        return { q: `Convert <b>${C} °C</b> to kelvins.`, answer: C + 273.15, unit: 'K', steps: ['K = °C + 273.15 (or 273 if your instructor rounds)', `K = ${C} + 273.15 = <b>${(C + 273.15).toFixed(2)} K</b>`, 'Kelvin never goes negative: 0 K is absolute zero.'] };
+        return { q: `Convert <b>${C} °C</b> to kelvins.`, answer: C + 273.15, atol: 0.16, unit: 'K', steps: ['K = °C + 273.15 (or 273 if your instructor rounds)', `K = ${C} + 273.15 = <b>${(C + 273.15).toFixed(2)} K</b>`, 'Kelvin never goes negative: 0 K is absolute zero.'] };
       }
       const K = randInt(250, 400);
-      return { q: `Convert <b>${K} K</b> to °C.`, answer: K - 273.15, unit: '°C', steps: ['°C = K − 273.15', `°C = ${K} − 273.15 = <b>${(K - 273.15).toFixed(2)} °C</b>`] };
+      return { q: `Convert <b>${K} K</b> to °C.`, answer: K - 273.15, atol: 0.16, unit: '°C', steps: ['°C = K − 273.15 (or 273 if your instructor rounds)', `°C = ${K} − 273.15 = <b>${(K - 273.15).toFixed(2)} °C</b>`] };
     },
   },
   'density': {
@@ -311,8 +311,8 @@ export const GENERATORS = {
     title: 'Percent yield', unit: 'stoich', lesson: 'yield',
     make() {
       const theo = step(10, 150, 0.5), pctY = randInt(55, 98);
-      const actual = (theo * pctY) / 100;
-      return { q: `The theoretical yield of a reaction is <b>${f(theo, 3)} g</b>. You actually collect <b>${f(actual, 3)} g</b>. What is the percent yield?`, answer: pctY, unit: '%', tol: 0.01, steps: ['Percent yield = (actual / theoretical) × 100', `(${f(actual, 3)} g / ${f(theo, 3)} g) × 100 = <b>${f(pctY, 3)}%</b>`, 'It can never be above 100% unless the product is wet or impure.'] };
+      const actual = Number(sig((theo * pctY) / 100, 3)), theoS = Number(sig(theo, 3)), pct = (actual / theoS) * 100;
+      return { q: `The theoretical yield of a reaction is <b>${f(theo, 3)} g</b>. You actually collect <b>${f(actual, 3)} g</b>. What is the percent yield?`, answer: pct, unit: '%', tol: 0.01, steps: ['Percent yield = (actual / theoretical) × 100', `(${f(actual, 3)} g / ${f(theo, 3)} g) × 100 = <b>${f(pct, 3)}%</b>`, 'It can never be above 100% unless the product is wet or impure.'] };
     },
   },
 
@@ -430,7 +430,7 @@ export const GENERATORS = {
     make() {
       const C1 = pick([1, 2, 3, 6, 10, 12, 18]), C2 = step(0.1, C1 * 0.6, 0.1), V2 = pick([100, 250, 500, 1000]);
       const V1 = (C2 * V2) / C1;
-      return { q: `How many mL of a <b>${C1} M</b> stock solution do you need to make <b>${V2} mL of ${f(C2, 2)} M</b>?`, answer: V1, unit: 'mL', steps: ['C<sub>1</sub>V<sub>1</sub> = C<sub>2</sub>V<sub>2</sub> (moles of solute stay the same; only water is added)', `V<sub>1</sub> = C<sub>2</sub>V<sub>2</sub> / C<sub>1</sub> = (${f(C2, 2)} × ${V2}) / ${C1} = <b>${f(V1, 3)} mL</b>`, `Measure ${f(V1, 3)} mL of stock and add water up to a total of ${V2} mL.`] };
+      return { q: `How many mL of a <b>${C1} M</b> stock solution do you need to make <b>${V2} mL of ${C2.toFixed(1)} M</b>?`, answer: V1, unit: 'mL', steps: ['C<sub>1</sub>V<sub>1</sub> = C<sub>2</sub>V<sub>2</sub> (moles of solute stay the same; only water is added)', `V<sub>1</sub> = C<sub>2</sub>V<sub>2</sub> / C<sub>1</sub> = (${C2.toFixed(1)} × ${V2}) / ${C1} = <b>${f(V1, 3)} mL</b>`, `Measure ${f(V1, 3)} mL of stock and add water up to a total of ${V2} mL.`] };
     },
   },
   'meq': {
@@ -465,7 +465,7 @@ export const GENERATORS = {
       const m = step(1, 9.9, 0.1), e = randInt(1, 13);
       const H = m * 10 ** -e;
       const ph = -Math.log10(H);
-      return { q: `[H<sub>3</sub>O<sup>+</sup>] = <b>${f(m, 2)} × 10<sup>-${e}</sup> M</b>. What is the pH?`, answer: ph, unit: '', tol: 0.005, steps: ['pH = −log[H<sub>3</sub>O<sup>+</sup>]', `pH = −log(${f(m, 2)} × 10<sup>-${e}</sup>) = <b>${ph.toFixed(2)}</b>`, `On a TI-30: type ${f(m, 2)}, 2nd/EE, (−)${e}, then LOG, then change the sign. ${ph < 7 ? 'Below 7: acidic.' : ph > 7 ? 'Above 7: basic.' : 'Neutral.'}`, 'Sig fig rule for logs: the number of decimal places in the pH equals the sig figs in the concentration.'] };
+      return { q: `[H<sub>3</sub>O<sup>+</sup>] = <b>${f(m, 2)} × 10<sup>-${e}</sup> M</b>. What is the pH?`, answer: ph, unit: '', tol: 0.005, atol: 0.01, steps: ['pH = −log[H<sub>3</sub>O<sup>+</sup>]', `pH = −log(${f(m, 2)} × 10<sup>-${e}</sup>) = <b>${ph.toFixed(2)}</b>`, `On a TI-30: type ${f(m, 2)}, 2nd/EE, (−)${e}, then LOG, then change the sign. ${ph < 7 ? 'Below 7: acidic.' : ph > 7 ? 'Above 7: basic.' : 'Neutral.'}`, 'Sig fig rule for logs: the number of decimal places in the pH equals the sig figs in the concentration.'] };
     },
   },
   'h-from-ph': {
@@ -475,10 +475,10 @@ export const GENERATORS = {
       if (Math.random() < 0.5) {
         const H = 10 ** -ph;
         const exp = Math.floor(Math.log10(H));
-        return { q: `A solution has pH <b>${ph.toFixed(2)}</b>. What is [H<sub>3</sub>O<sup>+</sup>]? Give the coefficient in front of 10<sup>${exp}</sup>.`, answer: H / 10 ** exp, unit: `× 10^${exp} M`, steps: ['[H<sub>3</sub>O<sup>+</sup>] = 10<sup>−pH</sup>', `[H<sub>3</sub>O<sup>+</sup>] = 10<sup>−${ph.toFixed(2)}</sup> = <b>${sci(H, 2)} M</b>`, 'On a TI-30: 2nd, LOG (which is 10<sup>x</sup>), then (−) and the pH.'] };
+        return { q: `A solution has pH <b>${ph.toFixed(2)}</b>. What is [H<sub>3</sub>O<sup>+</sup>]? Give the coefficient in front of 10<sup>${exp}</sup>.`, answer: H / 10 ** exp, atol: 0.051, unit: `× 10^${exp} M`, steps: ['[H<sub>3</sub>O<sup>+</sup>] = 10<sup>−pH</sup>', `[H<sub>3</sub>O<sup>+</sup>] = 10<sup>−${ph.toFixed(2)}</sup> = <b>${sci(H, 2)} M</b>`, 'On a TI-30: 2nd, LOG (which is 10<sup>x</sup>), then (−) and the pH.'] };
       }
       const poh = 14 - ph;
-      return { q: `A solution has pH <b>${ph.toFixed(2)}</b>. What is its pOH?`, answer: poh, unit: '', tol: 0.005, steps: ['pH + pOH = 14.00 (at 25 °C)', `pOH = 14.00 − ${ph.toFixed(2)} = <b>${poh.toFixed(2)}</b>`] };
+      return { q: `A solution has pH <b>${ph.toFixed(2)}</b>. What is its pOH?`, answer: poh, unit: '', tol: 0.005, atol: 0.01, steps: ['pH + pOH = 14.00 (at 25 °C)', `pOH = 14.00 − ${ph.toFixed(2)} = <b>${poh.toFixed(2)}</b>`] };
     },
   },
   'kw': {
@@ -487,7 +487,7 @@ export const GENERATORS = {
       const m = step(1, 9.9, 0.1), e = randInt(2, 12);
       const OH = m * 10 ** -e, H = 1e-14 / OH;
       const exp = Math.floor(Math.log10(H));
-      return { q: `[OH<sup>−</sup>] = <b>${f(m, 2)} × 10<sup>-${e}</sup> M</b>. What is [H<sub>3</sub>O<sup>+</sup>]? Give the coefficient in front of 10<sup>${exp}</sup>.`, answer: H / 10 ** exp, unit: `× 10^${exp} M`, steps: ['K<sub>w</sub> = [H<sub>3</sub>O<sup>+</sup>][OH<sup>−</sup>] = 1.0 × 10<sup>−14</sup>', `[H<sub>3</sub>O<sup>+</sup>] = 1.0 × 10<sup>−14</sup> / (${f(m, 2)} × 10<sup>-${e}</sup>) = <b>${sci(H, 2)} M</b>`, `pH = ${(-Math.log10(H)).toFixed(2)}, so the solution is ${H < 1e-7 ? 'basic' : H > 1e-7 ? 'acidic' : 'neutral'}.`] };
+      return { q: `[OH<sup>−</sup>] = <b>${f(m, 2)} × 10<sup>-${e}</sup> M</b>. What is [H<sub>3</sub>O<sup>+</sup>]? Give the coefficient in front of 10<sup>${exp}</sup>.`, answer: H / 10 ** exp, atol: 0.051, unit: `× 10^${exp} M`, steps: ['K<sub>w</sub> = [H<sub>3</sub>O<sup>+</sup>][OH<sup>−</sup>] = 1.0 × 10<sup>−14</sup>', `[H<sub>3</sub>O<sup>+</sup>] = 1.0 × 10<sup>−14</sup> / (${f(m, 2)} × 10<sup>-${e}</sup>) = <b>${sci(H, 2)} M</b>`, `pH = ${(-Math.log10(H)).toFixed(2)}, so the solution is ${H < 1e-7 ? 'basic' : H > 1e-7 ? 'acidic' : 'neutral'}.`] };
     },
   },
   'titration': {
@@ -506,13 +506,13 @@ export const GENERATORS = {
       if (Math.random() < 0.5) {
         const hco3 = randInt(10, 40), pco2 = randInt(20, 70);
         const ph = 6.1 + Math.log10(hco3 / (0.03 * pco2));
-        return { q: `A blood sample has <b>HCO<sub>3</sub><sup>−</sup> = ${hco3} mEq/L</b> and <b>PaCO<sub>2</sub> = ${pco2} mmHg</b>. Use pH = 6.1 + log([HCO<sub>3</sub><sup>−</sup>] / (0.03 × PaCO<sub>2</sub>)). What is the pH?`, answer: ph, unit: '', tol: 0.003, steps: ['The bicarbonate buffer: pK<sub>a</sub> = 6.1, and dissolved CO<sub>2</sub> = 0.03 × PaCO<sub>2</sub>', `0.03 × ${pco2} = ${(0.03 * pco2).toFixed(2)} mmol/L`, `pH = 6.1 + log(${hco3} / ${(0.03 * pco2).toFixed(2)}) = 6.1 + log(${(hco3 / (0.03 * pco2)).toFixed(2)}) = <b>${ph.toFixed(2)}</b>`, `Normal is 7.35 to 7.45 (ratio about 20:1). This is ${ph < 7.35 ? 'acidemia' : ph > 7.45 ? 'alkalemia' : 'in the normal range'}.`] };
+        return { q: `A blood sample has <b>HCO<sub>3</sub><sup>−</sup> = ${hco3} mEq/L</b> and <b>PaCO<sub>2</sub> = ${pco2} mmHg</b>. Use pH = 6.1 + log([HCO<sub>3</sub><sup>−</sup>] / (0.03 × PaCO<sub>2</sub>)). What is the pH?`, answer: ph, unit: '', tol: 0.003, atol: 0.01, steps: ['The bicarbonate buffer: pK<sub>a</sub> = 6.1, and dissolved CO<sub>2</sub> = 0.03 × PaCO<sub>2</sub>', `0.03 × ${pco2} = ${(0.03 * pco2).toFixed(2)} mmol/L`, `pH = 6.1 + log(${hco3} / ${(0.03 * pco2).toFixed(2)}) = 6.1 + log(${(hco3 / (0.03 * pco2)).toFixed(2)}) = <b>${ph.toFixed(2)}</b>`, `Normal is 7.35 to 7.45 (ratio about 20:1). This is ${ph < 7.35 ? 'acidemia' : ph > 7.45 ? 'alkalemia' : 'in the normal range'}.`] };
       }
       const acids = [['acetic acid / acetate', 4.76], ['dihydrogen phosphate / hydrogen phosphate', 7.21], ['ammonium / ammonia', 9.25], ['lactic acid / lactate', 3.86]];
       const [pair, pka] = pick(acids);
       const A = step(0.05, 1, 0.05), HA = step(0.05, 1, 0.05);
       const ph = pka + Math.log10(A / HA);
-      return { q: `A ${pair} buffer (pK<sub>a</sub> ${pka}) has <b>[base] = ${f(A, 2)} M</b> and <b>[acid] = ${f(HA, 2)} M</b>. What is its pH?`, answer: ph, unit: '', tol: 0.003, steps: ['pH = pK<sub>a</sub> + log([base]/[acid])', `pH = ${pka} + log(${f(A, 2)}/${f(HA, 2)}) = ${pka} + (${Math.log10(A / HA).toFixed(2)}) = <b>${ph.toFixed(2)}</b>`, 'When base = acid, pH = pK<sub>a</sub>. A buffer works best within 1 pH unit of its pK<sub>a</sub>.'] };
+      return { q: `A ${pair} buffer (pK<sub>a</sub> ${pka}) has <b>[base] = ${f(A, 2)} M</b> and <b>[acid] = ${f(HA, 2)} M</b>. What is its pH?`, answer: ph, unit: '', tol: 0.003, atol: 0.01, steps: ['pH = pK<sub>a</sub> + log([base]/[acid])', `pH = ${pka} + log(${f(A, 2)}/${f(HA, 2)}) = ${pka} + (${Math.log10(A / HA).toFixed(2)}) = <b>${ph.toFixed(2)}</b>`, 'When base = acid, pH = pK<sub>a</sub>. A buffer works best within 1 pH unit of its pK<sub>a</sub>.'] };
     },
   },
 };
@@ -651,7 +651,7 @@ Object.assign(GENERATORS, {
     make() {
       const sets = [
         ['in', 'cm', 2.54, '1 in = 2.54 cm', step(0.5, 72, 0.1)], ['cm', 'in', 1 / 2.54, '1 in = 2.54 cm', step(1, 200, 1)],
-        ['lb', 'kg', 1 / 2.205, '1 kg = 2.205 lb', step(5, 300, 1)], ['kg', 'lb', 2.205, '1 kg = 2.205 lb', step(1, 150, 0.1)],
+        ['lb', 'kg', 1 / 2.21, '1 kg = 2.21 lb', step(5, 300, 1)], ['kg', 'lb', 2.21, '1 kg = 2.21 lb', step(1, 150, 0.1)],
         ['lb', 'g', 454, '1 lb = 454 g', step(0.2, 10, 0.1)], ['qt', 'mL', 946, '1 qt = 946 mL', step(0.5, 6, 0.5)],
         ['L', 'qt', 1.06, '1 L = 1.06 qt', step(0.5, 5, 0.1)], ['gal', 'L', 3.785, '1 gal = 4 qt and 1 L = 1.06 qt (so 1 gal = 3.785 L)', step(0.5, 5, 0.5)],
         ['m', 'in', 39.4, '1 m = 39.4 in', step(0.5, 3, 0.1)], ['oz', 'g', 28.35, '1 lb = 16 oz and 1 lb = 454 g (so 1 oz = 28.35 g)', step(1, 16, 1)],
@@ -801,7 +801,7 @@ GENERATORS.kw.make = function () {
   if (Math.random() < 0.5) return kwMake();
   const m = step(1, 9.9, 0.1), e = randInt(1, 12);
   const OH = m * 10 ** -e, poh = -Math.log10(OH), ph = 14 - poh;
-  return { q: `[OH<sup>−</sup>] = <b>${f(m, 2)} × 10<sup>-${e}</sup> M</b>. What is the pH?`, answer: ph, unit: '', tol: 0.003, steps: ['Route 1: pOH = −log[OH<sup>−</sup>], then pH = 14 − pOH.', `pOH = −log(${f(m, 2)} × 10<sup>-${e}</sup>) = ${poh.toFixed(2)}`, `pH = 14.00 − ${poh.toFixed(2)} = <b>${ph.toFixed(2)}</b>`, `Route 2 gives the same: [H<sub>3</sub>O<sup>+</sup>] = 1 × 10<sup>−14</sup> / [OH<sup>−</sup>] = ${sci(1e-14 / OH, 2)} M, then take −log.`] };
+  return { q: `[OH<sup>−</sup>] = <b>${f(m, 2)} × 10<sup>-${e}</sup> M</b>. What is the pH?`, answer: ph, unit: '', tol: 0.003, atol: 0.01, steps: ['Route 1: pOH = −log[OH<sup>−</sup>], then pH = 14 − pOH.', `pOH = −log(${f(m, 2)} × 10<sup>-${e}</sup>) = ${poh.toFixed(2)}`, `pH = 14.00 − ${poh.toFixed(2)} = <b>${ph.toFixed(2)}</b>`, `Route 2 gives the same: [H<sub>3</sub>O<sup>+</sup>] = 1 × 10<sup>−14</sup> / [OH<sup>−</sup>] = ${sci(1e-14 / OH, 2)} M, then take −log.`] };
 };
 
 function pickTwo(R) {
@@ -832,6 +832,8 @@ export function isCorrect(gen, prob, text) {
   const v = parseNumber(text);
   if (!isFinite(v)) return false;
   const tol = prob.tol ?? gen.tol ?? 0.02;
-  if (tol === 0) return Math.abs(v - prob.answer) < 1e-9;
-  return Math.abs(v - prob.answer) <= Math.abs(prob.answer) * tol + 1e-12;
+  const atol = prob.atol ?? gen.atol ?? 0;
+  if (tol === 0 && !atol) return Math.abs(v - prob.answer) < 1e-9;
+  // atol: absolute slack for answers read off a rounded display (pH to 2 decimals, 2-sig-fig coefficients).
+  return Math.abs(v - prob.answer) <= Math.max(Math.abs(prob.answer) * tol, atol) + 1e-12;
 }
