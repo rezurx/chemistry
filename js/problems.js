@@ -361,10 +361,24 @@ export const GENERATORS = {
   'ideal-gas': {
     title: 'Ideal gas law (PV = nRT)', unit: 'attraction', lesson: 'gases',
     make() {
-      const n = step(0.1, 3, 0.05), C = randInt(0, 40), P = step(0.8, 2, 0.05), T = C + 273;
-      const V = (n * 0.08206 * T) / P;
-      if (Math.random() < 0.6) return { q: `What volume does <b>${f(n, 2)} mol</b> of gas occupy at <b>${f(P, 2)} atm and ${C} °C</b>?`, answer: V, unit: 'L', steps: ['PV = nRT, with R = 0.08206 L·atm/(mol·K) and T in kelvin', `T = ${C} + 273 = ${T} K`, `V = nRT/P = (${f(n, 2)} × 0.08206 × ${T}) / ${f(P, 2)} = <b>${f(V, 3)} L</b>`] };
-      return { q: `How many moles of gas are in a <b>${f(V, 3)} L</b> container at <b>${f(P, 2)} atm and ${C} °C</b>?`, answer: n, unit: 'mol', steps: ['PV = nRT, so n = PV/RT', `T = ${T} K`, `n = (${f(P, 2)} × ${f(V, 3)}) / (0.08206 × ${T}) = <b>${f(n, 3)} mol</b>`] };
+      // Round every given to what the question shows, then compute from those shown numbers,
+      // so her hand answer matches ours. R = 0.0821 matches the lesson and flashcards.
+      const R = 0.0821;
+      const n = Number(sig(step(0.1, 3, 0.05), 3)), C = randInt(0, 40), P = Number(sig(step(0.8, 2, 0.05), 3)), T = C + 273;
+      const given = 'PV = nRT, with R = 0.0821 L·atm/(mol·K) and T in kelvin';
+      const kind = Math.random();
+      if (kind < 0.45) {
+        const V = (n * R * T) / P;
+        return { q: `What volume does <b>${sig(n, 3)} mol</b> of gas occupy at <b>${sig(P, 3)} atm and ${C} °C</b>?`, answer: V, unit: 'L', steps: [given, `T = ${C} + 273 = ${T} K`, `V = nRT/P = (${sig(n, 3)} × 0.0821 × ${T}) / ${sig(P, 3)} = <b>${f(V, 3)} L</b>`] };
+      }
+      if (kind < 0.8) {
+        const V = Number(sig((n * R * T) / P, 3));
+        const nn = (P * V) / (R * T);
+        return { q: `How many moles of gas are in a <b>${sig(V, 3)} L</b> container at <b>${sig(P, 3)} atm and ${C} °C</b>?`, answer: nn, unit: 'mol', steps: ['PV = nRT, so n = PV/RT, with R = 0.0821 L·atm/(mol·K)', `T = ${C} + 273 = ${T} K`, `n = (${sig(P, 3)} × ${sig(V, 3)}) / (0.0821 × ${T}) = <b>${f(nn, 3)} mol</b>`] };
+      }
+      const V = step(1, 20, 0.5);
+      const PP = (n * R * T) / V;
+      return { q: `<b>${sig(n, 3)} mol</b> of gas is held in a <b>${sig(V, 3)} L</b> container at <b>${C} °C</b>. What is the pressure in atm?`, answer: PP, unit: 'atm', steps: ['PV = nRT, so P = nRT/V, with R = 0.0821 L·atm/(mol·K)', `T = ${C} + 273 = ${T} K`, `P = (${sig(n, 3)} × 0.0821 × ${T}) / ${sig(V, 3)} = <b>${f(PP, 3)} atm</b>`] };
     },
   },
   'partial-pressure': {
