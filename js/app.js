@@ -269,6 +269,12 @@ function viewHome() {
       </div>
       <p class="small">Current depth: <b>${levelName(s.depth)}</b>. <a href="#/levels">What do the levels mean?</a></p>
     </section>
+    <section class="card">
+      <h2>🚗 Final exam audio review</h2>
+      <p class="small">About 20 minutes, all four exams. Questions with a pause to answer out loud, then the answer. Safe to play while driving.</p>
+      <audio controls preload="none" src="audio/final-review.mp3?v=1" style="width:100%"></audio>
+      <p class="small"><a href="audio/final-review.mp3?v=1" download>Download MP3</a> · <a href="audio/final-review-script.md" target="_blank" rel="noopener">Read the script</a></p>
+    </section>
     ${roadHTML()}
     <h2>Practice like it's exam day</h2>
     ${practiceLinksHTML()}
